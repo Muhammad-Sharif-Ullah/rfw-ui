@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rfw/formats.dart' show parseLibraryFile;
 import 'package:rfw/rfw.dart';
 import 'package:rfw_ui/rfw_ui.dart';
+// The painter is not public; its hole is what the scaled test measures.
+// ignore: implementation_imports
+import 'package:rfw_ui/src/actions/coach_overlay.dart' show UiCoachShadePainter;
 
 const LibraryName _main = LibraryName(<String>['main']);
 
@@ -344,5 +347,81 @@ void main() {
       ),
     );
     expect(find.text('kid'), findsOneWidget);
+  });
+
+  testWidgets('a through target runs its onTap from under the shade', (WidgetTester tester) async {
+    final _Harness h = await _pump(tester, '''
+      widget root = Column(children: [
+        CoachTarget(id: "go", text: "Tap here please", onTap: event "went" {}, child: Text(text: "Go")),
+        TextButton(child: "Show", onPressed: event "ui.coach" { ids: ["go"] }),
+        // Well clear of the bubble, which sits under the target.
+        SizedBox(height: 400),
+        CoachTarget(id: "back", through: true, onTap: event "backed" {}, child: Text(text: "Away")),
+      ]);
+    ''');
+    await tester.tap(find.text('Show'));
+    await _settle(tester);
+    expect(_hint, findsOneWidget);
+
+    await tester.tapAt(tester.getCenter(find.text('Away')));
+    await tester.pump();
+    expect(h.names, <String>['backed'], reason: 'not a miss: the through target ran');
+    expect(_hint, findsNothing);
+  });
+
+  testWidgets('the hole sits on its target when the screen is drawn scaled', (WidgetTester tester) async {
+    // The studio draws the phone smaller inside a frame, with the navigator
+    // (and so the overlay) inside the scaled part.
+    final Runtime runtime = createUiRuntime()
+      ..update(uiLibraryName, createUiWidgets())
+      ..update(
+        _main,
+        parseLibraryFile('''import ui;
+          widget root = Padding(padding: { start: 120, top: 300 }, child: Column(crossAxisAlignment: .start, children: [
+            CoachTarget(id: "go", text: "Tap here please", child: SizedBox(width: 80, height: 40, child: Text(text: "Go"))),
+            TextButton(child: "Show", onPressed: event "ui.coach" { ids: ["go"] }),
+          ]));'''),
+      );
+    addTearDown(runtime.dispose);
+    final DynamicContent data = DynamicContent();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomRight,
+          child: Transform.scale(
+            scale: 0.5,
+            alignment: Alignment.bottomRight,
+            child: SizedBox(
+              width: 400,
+              height: 800,
+              child: Navigator(
+                onGenerateRoute: (RouteSettings settings) => MaterialPageRoute<void>(
+                  builder: (BuildContext context) => Material(
+                    child: UiRemoteWidget(
+                      runtime: runtime,
+                      data: data,
+                      store: UiStore(data),
+                      widget: const FullyQualifiedWidgetName(_main, 'root'),
+                      onEvent: (String name, DynamicMap args) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Show'));
+    await _settle(tester);
+
+    final Finder shade = find.byWidgetPredicate((Widget w) => w is CustomPaint && w.painter is UiCoachShadePainter);
+    final Rect hole = ((tester.widget(shade) as CustomPaint).painter! as UiCoachShadePainter).hole;
+    final RenderBox paint = tester.renderObject(shade);
+    final Rect drawn = Rect.fromPoints(paint.localToGlobal(hole.topLeft), paint.localToGlobal(hole.bottomRight));
+    final Rect target = tester.getRect(find.ancestor(of: find.text('Go'), matching: find.byType(SizedBox)).first);
+    expect(drawn.contains(target.center), isTrue, reason: 'hole $drawn, target $target');
+    expect(drawn.width, lessThan(target.width * 1.5), reason: 'the hole is the target\'s size on screen, not its unscaled size');
   });
 }

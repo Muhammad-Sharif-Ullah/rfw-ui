@@ -11987,6 +11987,12 @@
           "default": "false"
         },
         {
+          "name": "through",
+          "type": "bool",
+          "doc": "Reachable through the shade: a tap that lands on it while another spot is lit runs its onTap instead of being a miss. For a way out that is always allowed, such as Back.",
+          "default": "false"
+        },
+        {
           "name": "onTap",
           "type": "event",
           "doc": "Run when the hole is tapped."

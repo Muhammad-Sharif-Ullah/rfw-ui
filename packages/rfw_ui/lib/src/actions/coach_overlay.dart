@@ -62,6 +62,10 @@ class UiCoachSpot {
   /// putting the same name on the next thing.
   bool step = false;
 
+  /// Whether a tap on the shade that lands on this spot runs its [onTap]
+  /// rather than being a miss: a way out, such as Back, that is always allowed.
+  bool through = false;
+
   /// The file's event for leaving the spot undone; the bubble offers it.
   VoidCallback? onSkip;
 
@@ -74,9 +78,15 @@ class UiCoachSpot {
     if (box is! RenderBox || !box.hasSize || !box.attached) {
       return null;
     }
-    return box.localToGlobal(Offset.zero) & box.size;
+    return uiCoachGlobalRect(box);
   }
 }
+
+/// [box]'s rect on the screen. Both corners are mapped, not the top-left plus
+/// the size, because a scaled ancestor (a phone drawn smaller inside a frame)
+/// scales the size too.
+Rect uiCoachGlobalRect(RenderBox box) =>
+    Rect.fromPoints(box.localToGlobal(Offset.zero), box.localToGlobal(box.size.bottomRight(Offset.zero)));
 
 /// The card of the dialog [spot] sits in, in global coordinates, or null when
 /// the spot is on the page itself. The outermost `Material` under the `Dialog`
@@ -89,7 +99,7 @@ Rect? uiCoachDialogCard(BuildContext spot) {
     if (widget is Material) {
       final RenderObject? box = up.findRenderObject();
       if (box is RenderBox && box.hasSize && box.attached) {
-        card = box.localToGlobal(Offset.zero) & box.size;
+        card = uiCoachGlobalRect(box);
       }
     }
     if (widget is Dialog || widget is AlertDialog) {
@@ -117,7 +127,8 @@ class UiCoachLayer extends StatelessWidget {
 
   final UiCoachLabel label;
   final ValueChanged<String> onTap;
-  final VoidCallback onMiss;
+  /// The shade was tapped away from the hole, at this global position.
+  final ValueChanged<Offset> onMiss;
 
   /// Offered as a pill, when the first spot may be left undone.
   final VoidCallback? onSkip;
@@ -131,20 +142,24 @@ class UiCoachLayer extends StatelessWidget {
       return const SizedBox.shrink();
     }
     // Everything below is in the overlay's own space, which need not start at
-    // the top of the screen.
-    final Offset origin = overlay.localToGlobal(Offset.zero);
+    // the top of the screen, nor be at the screen's scale: a phone drawn
+    // smaller inside a frame (the studio's preview) is scaled, and a plain
+    // shift would put the hole off its target by more the further it is from
+    // the corner.
+    Rect toLocal(Rect global) =>
+        Rect.fromPoints(overlay.globalToLocal(global.topLeft), overlay.globalToLocal(global.bottomRight));
     final BuildContext? seat = first.key.currentContext;
     final Rect? card = seat == null ? null : uiCoachDialogCard(seat);
     final Rect globalHole = card ?? _around() ?? target.inflate(first.input ? 6 : 2);
-    final Rect hole = globalHole.shift(-origin);
-    final Rect local = target.shift(-origin);
+    final Rect hole = toLocal(globalHole);
+    final Rect local = toLocal(target);
     final Size screen = overlay.size;
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final UiCoachPlacement place = UiCoachPlacement.of(
       target: local,
       screen: screen,
       padding: MediaQuery.paddingOf(context),
-      avoid: card?.shift(-origin),
+      avoid: card == null ? null : toLocal(card),
     );
     final bool bubble = first.text.isNotEmpty || !label.isEmpty || onSkip != null;
     return Stack(
@@ -158,7 +173,7 @@ class UiCoachLayer extends StatelessWidget {
             ),
           ),
         ),
-        if (bubble && card != null) _connector(place, local, card.shift(-origin), screen, scheme.inversePrimary),
+        if (bubble && card != null) _connector(place, local, toLocal(card), screen, scheme.inversePrimary),
         if (bubble)
           Positioned(
             left: place.left,
@@ -191,7 +206,7 @@ class UiCoachLayer extends StatelessWidget {
 
   void _tapped(Offset where, Rect hole, bool inCard) {
     if (!hole.contains(where)) {
-      onMiss();
+      onMiss(where);
       return;
     }
     for (final MapEntry<String, UiCoachSpot> spot in spots) {
@@ -205,7 +220,7 @@ class UiCoachLayer extends StatelessWidget {
       onTap(spots.first.key);
       return;
     }
-    onMiss();
+    onMiss(where);
   }
 }
 

@@ -541,7 +541,7 @@ class UiCoach {
           label: label,
           onTap: (String id) => _tappedSpot(id, ids),
           onSkip: first.value.onSkip == null ? null : () => _skipped(first.key),
-          onMiss: () => _missed(ids),
+          onMiss: (Offset where) => _missed(ids, where),
         ),
       ),
     );
@@ -589,7 +589,15 @@ class UiCoach {
   /// The shade was tapped: put it away so the screen can be looked at. The
   /// step stays armed. In a dialog there is nothing else to look at, so the
   /// hint stays.
-  void _missed(List<String> ids) {
+  void _missed(List<String> ids, Offset where) {
+    // A way out the file allows from any step, such as Back, is let through.
+    for (final UiCoachSpot spot in _spots.values) {
+      if (spot.through && (spot.box?.contains(where) ?? false)) {
+        _hide();
+        spot.onTap?.call();
+        return;
+      }
+    }
     final BuildContext? seat = _first(ids)?.key.currentContext;
     if (seat != null && uiCoachDialogCard(seat) != null) {
       return;

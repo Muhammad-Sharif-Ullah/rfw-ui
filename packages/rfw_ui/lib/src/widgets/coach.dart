@@ -38,6 +38,13 @@ final List<UiWidget> coachWidgets = <UiWidget>[
             'instead of running onTap.',
         'false',
       ),
+      p(
+        'through',
+        'bool',
+        'Reachable through the shade: a tap that lands on it while another spot is lit runs its onTap '
+            'instead of being a miss. For a way out that is always allowed, such as Back.',
+        'false',
+      ),
       p('onTap', 'event', 'Run when the hole is tapped.'),
       p(
         'onSkip',
@@ -53,6 +60,7 @@ final List<UiWidget> coachWidgets = <UiWidget>[
       label: _label(a),
       step: a.boolean(const <Object>['step']) ?? false,
       input: a.boolean(const <Object>['input']) ?? false,
+      through: a.boolean(const <Object>['through']) ?? false,
       onTap: a.onTap(const <Object>['onTap']),
       onSkip: a.onTap(const <Object>['onSkip']),
       child: a.optionalChild(const <Object>['child']) ?? const SizedBox.shrink(),
@@ -87,6 +95,7 @@ class _CoachMark extends StatefulWidget {
     required this.label,
     required this.step,
     required this.input,
+    required this.through,
     required this.onTap,
     required this.onSkip,
     required this.child,
@@ -98,6 +107,7 @@ class _CoachMark extends StatefulWidget {
   final UiCoachLabel label;
   final bool step;
   final bool input;
+  final bool through;
   final VoidCallback? onTap;
   final VoidCallback? onSkip;
   final Widget child;
@@ -138,6 +148,7 @@ class _CoachMarkState extends State<_CoachMark> {
     ..text = widget.text
     ..input = widget.input
     ..step = widget.step
+    ..through = widget.through
     ..onSkip = widget.onSkip
     ..label = widget.label;
 
