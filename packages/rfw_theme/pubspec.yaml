@@ -1,0 +1,20 @@
+name: rfw_theme
+description: "Flutter theming delivered as data: read a theme document the way the console publishes it, and build a ThemeData from it."
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.3
+
+# Flutter and nothing else, on purpose. The package is handed a decoded map
+# and hands back a ThemeData, so it needs no HTTP client, no asset bundle, no
+# state management and not even `rfw` -- whoever fetched the document already
+# owns that choice, and a package that made it for them would be importable by
+# one app rather than any.
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

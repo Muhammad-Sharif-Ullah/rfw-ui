@@ -7,6 +7,8 @@ Two Flutter packages, used together:
   [`packages/rfw/PATCHES.md`](packages/rfw/PATCHES.md).
 - **`packages/rfw_ui`** — a UI kit for rfw: the widgets rfw leaves out, theme tokens instead of
   repeated styles, actions for dialogs, sheets and pickers, and a `ThemeData` that is data.
+- **`packages/rfw_theme`** — Flutter theming delivered as data: reads a theme document the way
+  the Ally DevPortal publishes it and builds a `ThemeData`. Depends on Flutter only.
 
 ## Using it in an app
 
