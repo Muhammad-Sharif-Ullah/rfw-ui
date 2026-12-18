@@ -4,6 +4,7 @@ import 'package:rfw/rfw.dart';
 import 'decode/resolver.dart';
 import 'widgets/args.dart';
 import 'widgets/builders.dart';
+import 'widgets/coach.dart';
 import 'widgets/cupertino.dart';
 import 'widgets/dialog.dart';
 import 'widgets/effects.dart';
@@ -37,6 +38,7 @@ final List<UiWidget> uiWidgets = List<UiWidget>.unmodifiable(<UiWidget>[
   ...motionWidgets,
   ...effectWidgets,
   ...gestureWidgets,
+  ...coachWidgets,
 ]);
 
 /// The `ui` library, for `runtime.update(uiLibraryName, createUiWidgets())`.

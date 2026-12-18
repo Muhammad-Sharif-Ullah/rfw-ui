@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:rfw/rfw.dart';
 
+import '../actions/coach.dart';
+
 /// The identity a remote file gives a widget: `key: "email"`, `key: item.id`.
 ///
 /// Inside one remote tree -- the screen, or one dialog -- a key names one
@@ -67,9 +69,13 @@ String? _scalar(DataSource source, List<Object> at) =>
 /// another, whose [parent] is the tree that opened it -- so a name is looked
 /// up where the action fired first, and then in its openers.
 class UiScopeData {
-  UiScopeData({this.parent});
+  UiScopeData({this.parent, UiCoach? coach}) : coach = coach ?? parent?.coach;
 
   final UiScopeData? parent;
+
+  /// Where `CoachTarget`s file their spots: the screen's, shared by the
+  /// dialogs it opens, so a step can point at a button in one.
+  final UiCoach? coach;
 
   final Map<String, FocusNode> _inputs = <String, FocusNode>{};
 

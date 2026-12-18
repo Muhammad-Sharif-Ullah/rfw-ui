@@ -9,6 +9,7 @@ import '../decode/decoder.dart' show UiDecoder;
 import '../widgets/args.dart' show encodeValue;
 import '../widgets/scope.dart';
 import '../widgets/spec.dart';
+import 'coach.dart';
 import 'store.dart';
 
 /// One `ui.*` action: what a remote file fires to have the app do something
@@ -208,6 +209,75 @@ final List<UiAction> uiActions = <UiAction>[
     ],
     example: 'GestureDetector(onLongPress: event "ui.haptic" { type: "medium" }, child: Card())',
   ),
+  UiAction(
+    'ui.coach',
+    doc: 'Points the coach mark at a `CoachTarget`: after the frame, waits for the spot, scrolls it into view, '
+        'shades the screen with a hole over the first of `ids` that is on screen and shows its `text` in a bubble. '
+        'Tapping the hole runs the target\'s `onTap`; tapping the shade puts the hint away until the next wrong '
+        'move. The step stays armed until `ui.step`, `ui.undo` or another `ui.coach`. No ids hides it. '
+        'Several ids are a choice: one hole around them all.',
+    params: <UiParam>[p('ids', 'List<String>', 'The `CoachTarget` ids to point at; the first on screen gets the bubble.')],
+    example: 'FilledButton(child: "Show me", onPressed: event "ui.coach" { ids: ["add"] })',
+  ),
+  UiAction(
+    'ui.coachNext',
+    doc: 'Says the field the coach points at is finished -- wire a field\'s `onSubmitted` here. A held `ui.check` '
+        'verdict is published first; then, if the file has moved the `step` target\'s id on, the next field gets '
+        'the caret, and if not, the same field is asked for again. An empty `input` target with `onSkip` is skipped.',
+    params: <UiParam>[],
+    example: 'TextField(textInputAction: "next", onSubmitted: event "ui.coachNext" {})',
+  ),
+  UiAction(
+    'ui.after',
+    doc: 'Writes a value into data once `delay` has passed, so a check can look like it ran. '
+        'Waits still running when the screen goes are dropped.',
+    params: <UiParam>[p('delay', 'Duration', null, '0'), p('key', 'String', 'A dotted path.'), p('value', 'value')],
+    example: 'TextButton(child: "Run", onPressed: event "ui.after" { delay: 800, key: "check.done", value: true })',
+  ),
+  UiAction(
+    'ui.step',
+    doc: 'Writes a value into data as one step of the screen, remembering what was there and what the coach was '
+        'pointing at, so `ui.undo` can put both back. A step that changes nothing is not recorded.',
+    params: <UiParam>[p('key', 'String', 'A dotted path.'), p('value', 'value')],
+    example: 'FilledButton(child: "Next", onPressed: event "ui.step" { key: "page", value: "details" })',
+  ),
+  UiAction(
+    'ui.undo',
+    doc: 'Undoes the screen\'s last `ui.step` and points the coach where it pointed then (or hides it). A step '
+        'whose key held nothing before is passed over. With no step left, fires `else` -- an event written in '
+        'place, `event "nav.back" {}`, or a list of them.',
+    params: <UiParam>[p('else', 'event', 'What Back means when there is no step to undo.')],
+    example: 'IconButton(icon: "arrow_back", onPressed: event "ui.undo" { else: event "nav.back" {} })',
+  ),
+  UiAction(
+    'ui.check',
+    doc: 'Writes a field\'s text into data, punctuated for its rule (a date gets its slashes, a phone its '
+        'brackets), and writes whether it passes into `ok`. Rules: name, initial, city, state, zip, address, phone, '
+        'requiredPhone, email, requiredEmail, date, dob, ssn, driverLicense, employer, number, years, months (12 or '
+        'more carry into the `...Years` key beside a `...Months` key), routing, account, card, expiry, cvv, text; '
+        'an unknown rule passes. Fixed-length rules (zip, state, date, dob, phone, requiredPhone, ssn, expiry) '
+        'answer as typed and move an armed coach on once right; free text holds its verdict until `ui.coachNext`.',
+    params: <UiParam>[
+      p('key', 'String', 'Where the text goes.'),
+      p('value', 'String', 'The text; a field\'s onChanged fills it in.'),
+      p('rule', 'String', null, 'text'),
+      p('ok', 'String', 'Where true or false goes.'),
+      p('live', 'bool', 'Publish the verdict on every keystroke and never move the coach on.', 'false'),
+      p('saved', 'String', 'Where a saving mark goes once it passes: "saving", then "saved", then "".'),
+    ],
+    example: 'TextField(onChanged: event "ui.check" { key: "form.zip", rule: "zip", ok: "form.zipOk" })',
+  ),
+  UiAction(
+    'ui.filter',
+    doc: 'Writes the rows of the list at `from` that have a string containing `text` into `into`, ignoring case; '
+        'empty text copies them all. `from` must be a list this screen\'s store wrote.',
+    params: <UiParam>[
+      p('from', 'String', 'A dotted path to a list of maps.'),
+      p('into', 'String', 'Where the matches go.'),
+      p('text', 'String', 'What to look for; without it, `value`, which a field\'s onChanged fills in.'),
+    ],
+    example: 'TextField(onChanged: event "ui.filter" { from: "all", into: "shown" })',
+  ),
 ];
 
 /// Signature of an app's own event handler -- the same as rfw's.
@@ -220,11 +290,16 @@ typedef UiEventHandler = void Function(String name, DynamicMap arguments);
 /// [runtime] and the [store], so a dialog sees the same `data.*` its opener
 /// does and can open a dialog of its own.
 class UiActions {
-  UiActions({required this.runtime, required this.library, required this.store, this.onEvent});
+  UiActions({required this.runtime, required this.library, required this.store, this.onEvent, UiCoach? coach})
+    : coach = (coach ?? UiCoach())..store = store;
 
   final Runtime runtime;
   final LibraryName library;
   final UiStore store;
+
+  /// What the coach actions drive. [UiRemoteWidget] passes its own and
+  /// disposes it with the screen; whoever passes one owns it.
+  final UiCoach coach;
 
   /// Events that are not `ui.*`, and `ui.*` ones this version does not know.
   final UiEventHandler? onEvent;
@@ -240,6 +315,9 @@ class UiActions {
   /// how many modals deep that widget is, and [scope] is its tree's, where
   /// `ui.focus` and `ui.scrollTo` look keys up.
   void dispatch(BuildContext context, String name, DynamicMap args, {int depth = 0, UiScopeData? scope}) {
+    // What the coach pointed at before this event moved it on.
+    final List<String> pointedAt = coach.armed;
+    coach.heard(name);
     switch (name) {
       case 'ui.set':
         final String? key = _string(args['key']);
@@ -400,8 +478,41 @@ class UiActions {
           default:
             HapticFeedback.lightImpact();
         }
+      case 'ui.coach':
+        coach.coach(args['ids']);
+      case 'ui.coachNext':
+        coach.advance();
+      case 'ui.after':
+        coach.after(args);
+      case 'ui.step':
+        coach.step(args, pointedAt);
+      case 'ui.undo':
+        if (!coach.undo()) {
+          _fire(context, args['else'], depth, scope);
+        }
+      case 'ui.check':
+        coach.check(args);
+      case 'ui.filter':
+        coach.filter(args);
       default:
         onEvent?.call(name, args);
+    }
+  }
+
+  /// Fires an event written as an argument: `else: event "nav.back" {}`, a
+  /// list of them, or an event's name.
+  void _fire(BuildContext context, Object? handler, int depth, UiScopeData? scope) {
+    switch (handler) {
+      case final EventHandler event:
+        dispatch(context, event.eventName, event.eventArguments, depth: depth, scope: scope);
+      case final String name:
+        dispatch(context, name, const <String, Object?>{}, depth: depth, scope: scope);
+      case final List<Object?> list:
+        for (final Object? entry in list) {
+          if (context.mounted) {
+            _fire(context, entry, depth, scope);
+          }
+        }
     }
   }
 

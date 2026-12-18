@@ -4,6 +4,7 @@ import 'package:rfw/rfw.dart';
 import '../runtime/runtime.dart';
 import '../widgets/scope.dart';
 import 'actions.dart';
+import 'coach.dart';
 import 'store.dart';
 
 /// A [RemoteWidget] whose `ui.*` events work: dialogs, sheets, snack bars,
@@ -36,12 +37,17 @@ class UiRemoteWidget extends StatefulWidget {
 }
 
 class _UiRemoteWidgetState extends State<UiRemoteWidget> {
+  /// The coach mark of this screen and its dialogs, kept across a new
+  /// dispatcher so its armed step, waits and steps taken survive one.
+  final UiCoach _coach = UiCoach();
+
   late UiActions _actions = _create();
 
   UiActions _create() => UiActions(
     runtime: widget.runtime,
     library: widget.widget.library,
     store: widget.store ?? UiStore(widget.data),
+    coach: _coach..page = widget.widget.toString(),
     // Read through the widget, so a new handler takes effect without a new
     // dispatcher -- and without forgetting what ui.set has written.
     onEvent: (String name, DynamicMap args) => widget.onEvent?.call(name, args),
@@ -65,6 +71,7 @@ class _UiRemoteWidgetState extends State<UiRemoteWidget> {
   @override
   void didUpdateWidget(UiRemoteWidget old) {
     super.didUpdateWidget(old);
+    _coach.page = widget.widget.toString();
     if (widget.runtime != old.runtime) {
       old.runtime.removeListener(_syncModals);
       widget.runtime.addListener(_syncModals);
@@ -82,6 +89,7 @@ class _UiRemoteWidgetState extends State<UiRemoteWidget> {
   void dispose() {
     widget.runtime.removeListener(_syncModals);
     _modals?.dispose();
+    _coach.dispose();
     super.dispose();
   }
 
@@ -132,12 +140,15 @@ class _UiRemoteWidgetState extends State<UiRemoteWidget> {
   }
 
   @override
-  Widget build(BuildContext context) => _UiHost(
-    actions: _actions,
-    depth: 0,
-    runtime: widget.runtime,
-    data: widget.data,
-    widget: widget.widget,
+  Widget build(BuildContext context) => UiCoachHost(
+    coach: _coach,
+    child: _UiHost(
+      actions: _actions,
+      depth: 0,
+      runtime: widget.runtime,
+      data: widget.data,
+      widget: widget.widget,
+    ),
   );
 }
 
@@ -171,7 +182,7 @@ class _UiHost extends StatefulWidget {
 class _UiHostState extends State<_UiHost> {
   // Held for the life of the tree: every key in it is equal by this object,
   // so a new one would be a new key for every widget, and a fresh state.
-  late final UiScopeData _scope = UiScopeData(parent: widget.opener);
+  late final UiScopeData _scope = UiScopeData(parent: widget.opener, coach: widget.actions.coach);
 
   @override
   Widget build(BuildContext context) => UiScope(

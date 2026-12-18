@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Coach marks
+- `CoachTarget` and `CoachLabel`, and the actions `ui.coach`, `ui.coachNext`,
+  `ui.after`, `ui.step`, `ui.undo`, `ui.check` and `ui.filter`: a whole
+  coach-mark walkthrough, its form checks and its Back, written in the remote
+  file (`doc/coach.md`).
+
 ### Motion
 - `Animate`: one widget for entrance, loop, ping-pong, delay, stagger and
   data-driven play/stop, with eight effects (`fade`, `scale`, `slide`,

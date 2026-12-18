@@ -53,7 +53,7 @@ class UiWidget {
   };
 }
 
-enum UiGroup { layout, text, material, input, navigation, dialog, cupertino, sliver, builder, paint, motion, effect, gesture }
+enum UiGroup { layout, text, material, input, navigation, dialog, cupertino, sliver, builder, paint, motion, effect, gesture, coach }
 
 /// One argument a widget reads.
 ///

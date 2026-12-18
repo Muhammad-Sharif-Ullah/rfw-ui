@@ -8,6 +8,9 @@
 library;
 
 export 'src/actions/actions.dart' show UiAction, UiActions, UiEventHandler, uiActions;
+export 'src/actions/coach.dart' show UiCoach, UiCoachHost;
+export 'src/actions/coach_overlay.dart' show UiCoachLabel, UiCoachSpot;
+export 'src/actions/coach_rules.dart' show uiCheckFixedLength, uiCheckMask, uiCheckPasses;
 export 'src/actions/remote.dart';
 export 'src/actions/store.dart';
 export 'src/decode/decoder.dart' show UiDecoder, UiKeysSource, curveNames, iconNamed;
