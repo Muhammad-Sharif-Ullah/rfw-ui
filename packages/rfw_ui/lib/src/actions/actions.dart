@@ -232,7 +232,7 @@ final List<UiAction> uiActions = <UiAction>[
       p('value', 'String', 'The text; a field\'s onChanged fills it in.'),
       p('rule', 'String', null, 'text'),
       p('ok', 'String', 'Where true or false goes.'),
-      p('live', 'bool', 'The verdict on every keystroke, never held back by an add-on, and no saving mark.', 'false'),
+      p('live', 'bool', 'The verdict on every keystroke, with no saving mark.', 'false'),
       p('saved', 'String', 'Where a saving mark goes once it passes: "saving", then "saved", then "".'),
     ],
     example: 'TextField(onChanged: event "ui.check" { key: "form.zip", rule: "zip", ok: "form.zipOk" })',

@@ -16,6 +16,10 @@ import 'store.dart';
 /// Use it where you would use RemoteWidget. Every event that is not `ui.*`
 /// reaches [onEvent] exactly as RemoteWidget would deliver it, so an app's
 /// own event handling does not change.
+///
+/// The add-ons of the `ui` library ([UiAddon]) each open one session when
+/// this is first built, from the library the runtime holds then; a later
+/// swap of the library or the runtime does not reopen them.
 class UiRemoteWidget extends StatefulWidget {
   const UiRemoteWidget({
     super.key,

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart' show internal;
 import 'package:rfw/rfw.dart';
 
 import '../widgets/spec.dart';
@@ -30,7 +31,8 @@ class UiAddonScreen {
   UiStore _held;
   final ValueNotifier<String> _page;
 
-  /// Where the screen's `ui.set` writes.
+  /// Where the screen's `ui.set` writes. Read it each time: the screen may
+  /// replace it (a new `store` or `data`), and nothing is notified when it does.
   UiStore get store => _held;
 
   /// The remote widget the screen shows: `main:root`.
@@ -40,11 +42,14 @@ class UiAddonScreen {
   Listenable get pageChanges => _page;
 
   /// Called by [UiRemoteWidget] when it is handed a new store or widget.
+  @internal
   void update({UiStore? store, String? page}) {
     _held = store ?? _held;
     _page.value = page ?? _page.value;
   }
 
+  /// Called by [UiRemoteWidget] when the screen goes.
+  @internal
   void dispose() => _page.dispose();
 }
 

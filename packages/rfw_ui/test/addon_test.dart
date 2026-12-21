@@ -167,6 +167,40 @@ void main() {
     expect(session.disposed, isTrue);
   });
 
+  testWidgets('a new widget on the same screen is a new page, told once', (WidgetTester tester) async {
+    final _Fake addon = _Fake();
+    final Runtime runtime = createUiRuntime()
+      ..update(uiLibraryName, createUiWidgets(addons: <UiAddon>[addon]))
+      ..update(_main, parseLibraryFile('import ui;\nwidget A = Text(text: "a");\nwidget B = Text(text: "b");'));
+    addTearDown(runtime.dispose);
+    final DynamicContent data = DynamicContent();
+    Widget screen(String name) => MaterialApp(
+      home: UiRemoteWidget(runtime: runtime, data: data, widget: FullyQualifiedWidgetName(_main, name)),
+    );
+    await tester.pumpWidget(screen('A'));
+    final UiAddonScreen page = addon.opened.single.screen;
+    expect(page.page, 'main:A');
+    int told = 0;
+    page.pageChanges.addListener(() => told += 1);
+    await tester.pumpWidget(screen('B'));
+    expect(page.page, 'main:B');
+    expect(told, 1);
+    expect(addon.opened, hasLength(1), reason: 'the session lives on');
+  });
+
+  test('an add-on widget may not take a name already taken', () {
+    final UiWidget text = uiWidgets.firstWhere((UiWidget w) => w.name == 'Text');
+    expect(() => createUiWidgets(addons: <UiAddon>[_Fake(extra: <UiWidget>[text])]), throwsAssertionError);
+    expect(
+      () => createUiWidgets(addons: <UiAddon>[_Fake(extra: <UiWidget>[_probe]), _Fake(extra: <UiWidget>[_probe])]),
+      throwsAssertionError,
+    );
+    expect(
+      () => checkUiLibrary(parseLibraryFile('import ui;'), '', addons: <UiAddon>[_Fake(extra: <UiWidget>[text])]),
+      throwsAssertionError,
+    );
+  });
+
   testWidgets('no add-ons: kit actions run, unknown events reach onEvent', (WidgetTester tester) async {
     final List<(String, DynamicMap)> events = await _pump(tester, '''
       widget root = Column(children: [

@@ -28,11 +28,7 @@ List<String> checkUiLibrary(
 }) {
   final ThemeData t = theme ?? ThemeData();
   final List<String> problems = <String>[];
-  final Map<String, UiWidget> kit = <String, UiWidget>{
-    for (final UiWidget w in uiWidgets) w.name: w,
-    for (final UiAddon addon in addons)
-      for (final UiWidget w in addon.widgets) w.name: w,
-  };
+  final Map<String, UiWidget> kit = uiWidgetsWith(addons);
   final Set<String> own = <String>{for (final WidgetDeclaration w in library.widgets) w.name};
   final bool importsUi = library.imports.any((Import i) => i.name == uiLibraryName);
   if (!importsUi) {

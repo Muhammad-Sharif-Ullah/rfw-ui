@@ -12470,7 +12470,7 @@
         {
           "name": "live",
           "type": "bool",
-          "doc": "The verdict on every keystroke, never held back by an add-on, and no saving mark.",
+          "doc": "The verdict on every keystroke, with no saving mark.",
           "default": "false"
         },
         {

@@ -52,7 +52,6 @@ void main() {
     expect(h.store.get('late'), isNull);
   });
 
-
   testWidgets('ui.check masks, judges and carries months into years', (WidgetTester tester) async {
     final _Harness h = await _pump(
       tester,

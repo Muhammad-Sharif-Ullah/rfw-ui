@@ -18,7 +18,7 @@ export 'src/decode/map_source.dart';
 export 'src/decode/resolver.dart';
 export 'src/catalog.dart';
 export 'src/check.dart';
-export 'src/library.dart' hide buildUiWidget;
+export 'src/library.dart' hide buildUiWidget, uiWidgetsWith;
 export 'src/runtime/runtime.dart' show UiRuntime, createUiRuntime;
 export 'src/theme/theme_data_decoder.dart' show ThemeComponent, decodeThemeData, themeComponents, themeDataKeys;
 export 'src/theme/theme_document.dart';

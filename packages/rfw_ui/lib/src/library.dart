@@ -50,12 +50,22 @@ final List<UiWidget> uiWidgets = List<UiWidget>.unmodifiable(<UiWidget>[
 /// Every widget takes a `key` besides its own parameters; see [UiKey].
 ///
 /// [addons]' widgets join the library, and every [UiRemoteWidget] built over
-/// it opens a session of each; see [UiAddon].
-UiWidgetLibrary createUiWidgets({List<UiAddon> addons = const <UiAddon>[]}) => UiWidgetLibrary._(<String, UiWidget>{
-  for (final UiWidget widget in uiWidgets) widget.name: widget,
-  for (final UiAddon addon in addons)
-    for (final UiWidget widget in addon.widgets) widget.name: widget,
-}, List<UiAddon>.unmodifiable(addons));
+/// it opens a session of each; see [UiAddon]. An add-on's widget may not
+/// share a name with the kit's or another add-on's.
+UiWidgetLibrary createUiWidgets({List<UiAddon> addons = const <UiAddon>[]}) =>
+    UiWidgetLibrary._(uiWidgetsWith(addons), List<UiAddon>.unmodifiable(addons));
+
+/// The kit's widgets and [addons]', by name; asserts that no name is taken twice.
+Map<String, UiWidget> uiWidgetsWith(List<UiAddon> addons) {
+  final Map<String, UiWidget> all = <String, UiWidget>{for (final UiWidget widget in uiWidgets) widget.name: widget};
+  for (final UiAddon addon in addons) {
+    for (final UiWidget widget in addon.widgets) {
+      assert(!all.containsKey(widget.name), '${addon.runtimeType} adds ${widget.name}, a name already taken');
+      all[widget.name] = widget;
+    }
+  }
+  return all;
+}
 
 /// The `ui` library as rfw sees it, a [LocalWidgetLibrary], which also says
 /// which [UiWidget] each name is, so that a UiRuntime can build it with the

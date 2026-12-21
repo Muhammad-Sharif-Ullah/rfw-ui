@@ -12,7 +12,8 @@
 ### Form actions
 - `ui.after`, `ui.check` and `ui.filter`: a write after a delay, a field's
   text punctuated and judged by a rule (its verdict written as typed), and a
-  list filtered by a field.
+  list filtered by a field. A `ui.check` with no `key` still writes its
+  verdict to `ok`.
 
 ### Motion
 - `Animate`: one widget for entrance, loop, ping-pong, delay, stagger and
