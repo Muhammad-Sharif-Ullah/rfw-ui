@@ -365,4 +365,55 @@ void main() {
     expect(h.store.get('f.saved'), '');
     await _settle(tester);
   });
+
+  testWidgets('ui.check free text with no armed step writes its verdict at once', (WidgetTester tester) async {
+    final _Harness h = await _pump(tester, '''
+      widget root = TextField(onChanged: event "ui.check" { key: "f.name", rule: "name", ok: "f.nameOk" });
+    ''');
+    await tester.enterText(find.byType(TextField), 'J');
+    expect(h.store.get('f.nameOk'), false);
+    await tester.enterText(find.byType(TextField), 'Jo');
+    expect(h.store.get('f.name'), 'Jo');
+    expect(h.store.get('f.nameOk'), true);
+  });
+
+  testWidgets('ui.check on a fixed-length rule moves an armed step on once right', (WidgetTester tester) async {
+    final _Harness h = await _pump(tester, '''
+      widget root = Column(children: [
+        CoachTarget(
+          id: switch data.f.zipOk { true: "zipDone", default: "f" },
+          text: "Type the zip",
+          step: true,
+          input: true,
+          child: TextField(onChanged: event "ui.check" { key: "f.zip", rule: "zip", ok: "f.zipOk", saved: "f.saved" }),
+        ),
+        CoachTarget(
+          id: switch data.f.zipOk { true: "f", default: "later" },
+          text: "Next hint",
+          step: true,
+          child: Text(text: "Second"),
+        ),
+        TextButton(child: "Show", onPressed: event "ui.coach" { ids: ["f"] }),
+      ]);
+    ''');
+    final Finder next = find.text('Next hint', findRichText: true);
+    await tester.tap(find.text('Show'));
+    await _settle(tester);
+    expect(find.text('Type the zip', findRichText: true), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '1234');
+    await _settle(tester);
+    expect(h.store.get('f.zipOk'), false);
+    expect(h.store.get('f.saved'), isNull);
+    expect(next, findsNothing);
+
+    await tester.enterText(find.byType(TextField), '12345');
+    expect(h.store.get('f.zipOk'), true);
+    expect(h.store.get('f.saved'), 'saving');
+    await _settle(tester);
+    expect(next, findsOneWidget, reason: 'the page moved the name on, and the coach followed it');
+    await tester.pump(const Duration(seconds: 3));
+    expect(h.store.get('f.saved'), '');
+    await _settle(tester);
+  });
 }

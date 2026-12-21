@@ -84,9 +84,10 @@ TextField(onChanged: event "ui.check" { key: "f.zip", rule: "zip", ok: "f.zipOk"
 `ui.check` writes the text punctuated for its rule and whether it passes. A
 fixed-length rule (zip, state, date, dob, phone, requiredPhone, ssn, expiry)
 answers as it is typed and, once right, carries the coach on to the next
-field. Free text holds its verdict until `ui.coachNext`, because "Jo" is a
+field. While a step is armed, free text holds its verdict until `ui.coachNext`, because "Jo" is a
 name and so is "Joanna". `live: true` publishes on every keystroke and never
-moves anything. `saved` runs a mark through `saving`, `saved`, `""`.
+moves anything. `saved` runs a mark through `saving`, `saved`, `""`. With no
+step armed, `ui.check` is the kit's own: every verdict is written at once.
 
 ## Steps and Back
 

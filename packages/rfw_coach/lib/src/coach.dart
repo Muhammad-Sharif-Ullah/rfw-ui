@@ -293,9 +293,15 @@ class UiCoach {
 
   /// `ui.check { key, value, rule, ok, live, saved }`: the kit's write
   /// ([uiCheckWrite]), with the verdict held or published for the coach.
+  /// With no step armed it is the kit's own [uiCheck]: the verdict is written
+  /// at once.
   void check(Map<String, Object?> args) {
     final Object? key = args['key'];
     final UiStore? store = this.store;
+    if (store != null && _armed.isEmpty) {
+      uiCheck(store, args, _wait);
+      return;
+    }
     if (key is! String || key.isEmpty || store == null) {
       return;
     }
