@@ -40,6 +40,7 @@ theme changes go in `rfw_ui/lib/src/theme`; do not grow `rfw_theme`.
 | Change coach marks, steps or Back | `rfw_coach` |
 | Add a feature with its own widgets/actions/state (tour, quiz, award, tracking…) | **A new add-on package** `packages/rfw_<feature>`, modelled on `rfw_coach` — see `references/addon.md` |
 | React to an app-only event (navigate, call an API) | The app: `onEvent` on `UiRemoteWidget`, or the app's own `UiAddon` if it needs widgets, per-screen state or to see every event |
+| Fire an event into a screen from the app (system Back, a deep link) | The app: a `UiRemoteController` on `UiRemoteWidget` — `controller.fire(name, args)` dispatches as the screen would |
 | Add an extension point an add-on needs | `rfw_ui/lib/src/actions/addon.dart` — only if a *second* add-on would plausibly need it. A hook shaped like one feature's internals belongs in that feature |
 
 ## How events flow

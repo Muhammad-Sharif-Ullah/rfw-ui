@@ -136,6 +136,33 @@ void dispose() {
 
 `DynamicContent` holds no resources and needs no dispose.
 
+## Firing an event from the app: `UiRemoteController`
+
+Hand a `UiRemoteWidget` a `controller` to fire an event into its screen from
+outside, for example from the phone's Back button:
+
+```dart
+final UiRemoteController controller = UiRemoteController();
+
+UiRemoteWidget(runtime: runtime, data: data, widget: screen, controller: controller);
+
+// In a PopScope's onPopInvokedWithResult:
+if (!didPop && !controller.fire('ui.undo', <String, Object?>{'else': 'nav.back'})) leave();
+```
+
+`fire` dispatches exactly as an event the screen's root remote widget fired:
+the add-ons' sessions, then the kit, then `onEvent`, from the screen's own
+context and `UiScope` (depth 0), so `ui.focus`, `ui.scrollTo` and `ui.pop`
+act as they would from the screen. An argument that is an event may be given
+as its name (`'nav.back'`). It returns false when no `UiRemoteWidget` holds
+the controller, or its screen is not built yet.
+
+The controller holds nothing to dispose. `UiRemoteWidget` takes it in
+`initState`, hands it over when given a different one, and lets it go in
+`dispose` -- unless another `UiRemoteWidget` has taken it since. One
+controller serves one screen at a time; the last to take it holds it.
+`test/remote_controller_test.dart` covers all of this.
+
 ## Not yet checked
 
 - **A long session on a phone.** The leak tracker checks that objects are
