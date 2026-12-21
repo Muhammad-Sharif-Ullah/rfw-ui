@@ -3,10 +3,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rfw/formats.dart' show parseLibraryFile;
 import 'package:rfw_ui/rfw_ui.dart';
 
-List<String> _check(String source, {ThemeData? theme}) =>
-    checkUiLibrary(parseLibraryFile(source, sourceIdentifier: 'test'), source, theme: theme);
+List<String> _check(String source, {ThemeData? theme, List<UiAddon> addons = const <UiAddon>[]}) =>
+    checkUiLibrary(parseLibraryFile(source, sourceIdentifier: 'test'), source, theme: theme, addons: addons);
+
+class _Addon extends UiAddon {
+  const _Addon();
+
+  @override
+  List<UiWidget> get widgets => <UiWidget>[
+    UiWidget('Marker', group: UiGroup.layout, doc: 'A test widget.', params: const <UiParam>[], build: (UiArgs args) => const SizedBox()),
+  ];
+
+  @override
+  UiAddonSession open(UiAddonScreen screen) => throw UnimplementedError();
+}
 
 void main() {
+  test('an add-on\'s widget is unknown without the add-on, and known with it', () {
+    const String source = 'import ui;\nwidget root = Marker();';
+    expect(_check(source), <String>['line 2:15 Marker is not a widget in the kit or this file']);
+    expect(_check(source, addons: const <UiAddon>[_Addon()]), isEmpty);
+  });
+
   // A checker that cries wolf is one nobody reads.
   test('every example in the catalog is clean', () {
     final List<String> noisy = <String>[

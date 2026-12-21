@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Switch;
 import 'package:rfw/rfw.dart';
 
+import 'actions/addon.dart';
 import 'decode/decoder.dart' show iconNamed;
 import 'decode/resolver.dart';
 import 'library.dart';
@@ -12,17 +13,26 @@ import 'widgets/spec.dart';
 /// colours, text styles, spacing and radius tokens that name nothing in
 /// [theme] (Flutter's default theme when none is given). One line per
 /// problem, with its line and column in [text] when [library] was parsed
-/// with a `sourceIdentifier`.
+/// with a `sourceIdentifier`. [addons]' widgets count as the kit's.
 ///
 /// rfw itself says nothing of any of these until the widget is built, and
 /// then only that a widget is missing: an argument it does not know is
 /// ignored, and a token that names nothing is the default. So a typo is a
 /// screen that looks slightly wrong, with no message anywhere. This is the
 /// message. The studio's render tool prints it; an editor can show it.
-List<String> checkUiLibrary(RemoteWidgetLibrary library, String text, {ThemeData? theme}) {
+List<String> checkUiLibrary(
+  RemoteWidgetLibrary library,
+  String text, {
+  ThemeData? theme,
+  List<UiAddon> addons = const <UiAddon>[],
+}) {
   final ThemeData t = theme ?? ThemeData();
   final List<String> problems = <String>[];
-  final Map<String, UiWidget> kit = <String, UiWidget>{for (final UiWidget w in uiWidgets) w.name: w};
+  final Map<String, UiWidget> kit = <String, UiWidget>{
+    for (final UiWidget w in uiWidgets) w.name: w,
+    for (final UiAddon addon in addons)
+      for (final UiWidget w in addon.widgets) w.name: w,
+  };
   final Set<String> own = <String>{for (final WidgetDeclaration w in library.widgets) w.name};
   final bool importsUi = library.imports.any((Import i) => i.name == uiLibraryName);
   if (!importsUi) {
