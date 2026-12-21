@@ -26,7 +26,7 @@ class UiCoachAddon extends UiAddon {
 
 /// The coach of one screen and the dialogs it opens.
 class UiCoachSession extends UiAddonSession {
-  UiCoachSession(this._screen) {
+  UiCoachSession(UiAddonScreen screen) : _screen = screen, _coach = UiCoach(storeOf: () => screen.store) {
     _follow();
     _screen.pageChanges.addListener(_follow);
   }
@@ -35,18 +35,15 @@ class UiCoachSession extends UiAddonSession {
 
   /// What the coach actions drive, disposed with the screen.
   UiCoach get coach => _coach;
-  final UiCoach _coach = UiCoach();
+  final UiCoach _coach;
 
   /// What the coach pointed at before the event being handled moved it on.
   List<String> _pointedAt = const <String>[];
 
-  void _follow() => _coach
-    ..store = _screen.store
-    ..page = _screen.page;
+  void _follow() => _coach.page = _screen.page;
 
   @override
   void observe(UiAddonEvent event) {
-    _coach.store = _screen.store;
     _pointedAt = _coach.armed;
     _coach.heard(event.name);
   }

@@ -85,11 +85,16 @@ TextField(onChanged: event "ui.check" { key: "f.zip", rule: "zip", ok: "f.zipOk"
 fixed-length rule (zip, state, date, dob, phone, requiredPhone, ssn, expiry)
 answers as it is typed and, once right, carries the coach on to the next
 field. While a step is armed, free text holds its verdict until
-`ui.coachNext`, because "Jo" is a name and so is "Joanna"; a held verdict is
-dropped if the file moves on first (`ui.step`, `ui.coach`, `ui.undo`).
+`ui.coachNext`, because "Jo" is a name and so is "Joanna". If the file moves
+on first (`ui.step`, `ui.coach`, `ui.undo`), the held verdict is written then
+-- `ok`, and the saving mark if it passed, as `ui.coachNext` would -- but the
+coach is not moved on from the field: the file has already said where to go.
 `live: true` publishes on every keystroke and never moves anything. `saved`
-runs a mark through `saving`, `saved`, `""`. With no step armed, `ui.check` is
-the kit's own: every verdict is written at once.
+runs a mark through `saving`, `saved`, `""`.
+
+With no step armed, `ui.check` is exactly the kit's own `ui.check`: every
+verdict is written to `ok` at once (even with no `key`), and a passing
+fixed-length rule runs its saving mark at `saved`.
 
 ## Steps and Back
 
@@ -109,6 +114,8 @@ them is not resolved.
 ## Helpers
 
 `ui.after { delay, key, value }` and `ui.filter { from, into, text }` are the
-kit's own actions, documented in `rfw_ui`; they work with or without the coach.
+kit's own actions, documented with `ui.check`'s rules in `rfw_ui`'s
+[`doc/form-actions.md`](../../rfw_ui/doc/form-actions.md); they work with or
+without the coach.
 
 Tested in `test/coach_test.dart`.

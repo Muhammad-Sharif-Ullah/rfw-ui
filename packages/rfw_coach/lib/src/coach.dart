@@ -20,10 +20,16 @@ import 'coach_overlay.dart';
 /// away so the screen can be looked at, and the next wrong move -- a tap that
 /// does not move the file on, or any other event -- brings it back.
 class UiCoach {
-  UiCoach();
+  /// [storeOf] answers where `ui.step` and `ui.check` write, asked each time:
+  /// the screen may be handed a new store at any moment.
+  UiCoach({UiStore? Function()? storeOf}) : _storeOf = storeOf ?? _noStore;
 
-  /// Where `ui.step` and `ui.check` write.
-  UiStore? store;
+  static UiStore? _noStore() => null;
+
+  final UiStore? Function() _storeOf;
+
+  /// Where `ui.step` and `ui.check` write: the screen's store as it is now.
+  UiStore? get store => _storeOf();
 
   bool _disposed = false;
 
@@ -192,13 +198,18 @@ class UiCoach {
   /// disarms the step; the field helpers leave it alone; anything else is a
   /// wrong move and brings the hint back. The kit's own inputs (`ui.set` as
   /// a field is typed into, a dialog opening) are not moves. A held verdict
-  /// belongs to its step, and goes when the file moves on.
+  /// is written when the file moves on, as `ui.coachNext` would write it, but
+  /// moves nothing: the file has already said where to go.
   void heard(String name) {
     if (name == 'ui.step' || name == 'ui.undo') {
       _returnTo = null;
     }
     if (name == 'ui.step' || name == 'ui.coach' || name == 'ui.undo') {
+      final _Verdict? held = _pending;
       _pending = null;
+      if (held != null) {
+        _publish(held);
+      }
     }
     if (_armed.isEmpty) {
       return;
@@ -343,6 +354,14 @@ class UiCoach {
     }
   }
 
+  /// Writes a held free-text verdict, and its saving mark if it passed.
+  void _publish(_Verdict reached) {
+    store?.set(reached.verdict, reached.passed);
+    if (reached.passed) {
+      _save(reached.saved);
+    }
+  }
+
   /// `ui.coachNext`: the field is finished. If the file has moved the name
   /// on, the next field gets the caret; if not, the same field is asked for
   /// again.
@@ -365,10 +384,7 @@ class UiCoach {
         return;
       }
     } else {
-      store?.set(reached.verdict, reached.passed);
-      if (reached.passed) {
-        _save(reached.saved);
-      }
+      _publish(reached);
     }
     // A frame first: the page has not been rebuilt around the verdict yet.
     _afterFrame(() => _settleAdvance(carry));

@@ -415,7 +415,7 @@ void main() {
     await _settle(tester);
   });
 
-  testWidgets('a held verdict is dropped when the step moves on', (WidgetTester tester) async {
+  testWidgets('a held verdict is written, not advanced, when the step moves on', (WidgetTester tester) async {
     final _Harness h = await _pump(tester, '''
       widget root = Column(children: [
         CoachTarget(id: "f", text: "Tap here please", step: true, input: true, child: TextField(
@@ -431,14 +431,20 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Jo');
     expect(h.store.get('f.nameOk'), isNull, reason: 'held');
 
-    // The field is left by a step, not by ui.coachNext; the next step is armed.
+    // The field is left by a step, not by ui.coachNext: the verdict is written,
+    // and the coach goes where the file sent it, not on from the field.
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await _settle(tester);
     expect(h.store.get('page'), 'Jo', reason: 'the step took the field\'s value');
+    expect(h.store.get('f.nameOk'), isTrue, reason: 'the held verdict is written when the step moves on');
     expect(find.text('Next hint', findRichText: true), findsOneWidget);
 
+    // The next step's ui.coachNext has no verdict of its own to write.
+    h.store.set('f.nameOk', 'left alone');
     await tester.tapAt(tester.getCenter(find.text('Gee')));
     await _settle(tester);
-    expect(h.store.get('f.nameOk'), isNull, reason: 'the verdict belonged to the step that was left');
+    expect(h.store.get('f.nameOk'), 'left alone', reason: 'written once, not again by the next step');
+    expect(h.store.get('page'), 'Jo', reason: 'nothing else moved');
+    expect(find.text('Next hint', findRichText: true), findsOneWidget, reason: 'the same step is asked for again');
   });
 }
