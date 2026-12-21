@@ -12,7 +12,7 @@ or tested to answer it. Where a claim has a test behind it, the test is named.
 | What is a widget's lifecycle, and does anything leak? | [lifecycle-and-memory.md](lifecycle-and-memory.md): every test runs under Flutter's leak tracker |
 | Can the focus move to a particular input, or on when one is done? Do widgets take keys? | [focus-and-keys.md](focus-and-keys.md) |
 | Can a studio file import another? | [studio-imports.md](studio-imports.md) |
-| Can a screen run a coach-mark walkthrough, with steps and Back, from the server? | [coach.md](coach.md): `CoachTarget`, `ui.coach`, `ui.step`/`ui.undo`, `ui.check` |
+| Can a package or an app add its own actions and widgets? | `UiAddon`, passed to `createUiWidgets(addons: [...])`; see its documentation in `lib/src/actions/addon.dart` |
 | What can the kit not build yet? | [limits.md](limits.md) |
 | How is a theme made, and how does the console edit all of ThemeData? | [theme.md](theme.md) |
 

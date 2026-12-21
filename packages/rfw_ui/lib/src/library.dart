@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:rfw/rfw.dart';
 
+import 'actions/addon.dart';
 import 'decode/resolver.dart';
 import 'widgets/args.dart';
 import 'widgets/builders.dart';
-import 'widgets/coach.dart';
 import 'widgets/cupertino.dart';
 import 'widgets/dialog.dart';
 import 'widgets/effects.dart';
@@ -38,7 +38,6 @@ final List<UiWidget> uiWidgets = List<UiWidget>.unmodifiable(<UiWidget>[
   ...motionWidgets,
   ...effectWidgets,
   ...gestureWidgets,
-  ...coachWidgets,
 ]);
 
 /// The `ui` library, for `runtime.update(uiLibraryName, createUiWidgets())`.
@@ -49,20 +48,31 @@ final List<UiWidget> uiWidgets = List<UiWidget>.unmodifiable(<UiWidget>[
 /// tokens and the widgets rfw does not have.
 ///
 /// Every widget takes a `key` besides its own parameters; see [UiKey].
-UiWidgetLibrary createUiWidgets() => UiWidgetLibrary._(<String, UiWidget>{for (final UiWidget widget in uiWidgets) widget.name: widget});
+///
+/// [addons]' widgets join the library, and every [UiRemoteWidget] built over
+/// it opens a session of each; see [UiAddon].
+UiWidgetLibrary createUiWidgets({List<UiAddon> addons = const <UiAddon>[]}) => UiWidgetLibrary._(<String, UiWidget>{
+  for (final UiWidget widget in uiWidgets) widget.name: widget,
+  for (final UiAddon addon in addons)
+    for (final UiWidget widget in addon.widgets) widget.name: widget,
+}, List<UiAddon>.unmodifiable(addons));
 
 /// The `ui` library as rfw sees it, a [LocalWidgetLibrary], which also says
 /// which [UiWidget] each name is, so that a UiRuntime can build it with the
 /// theme its screen looked up once.
 class UiWidgetLibrary extends LocalWidgetLibrary {
-  UiWidgetLibrary._(this.kit)
+  UiWidgetLibrary._(this.kit, this.addons)
     : super(<String, LocalWidgetBuilder>{
         for (final UiWidget widget in kit.values)
           widget.name: (BuildContext context, DataSource source) => buildUiWidget(widget, context, source),
       });
 
-  /// Each widget by its name.
+  /// Each widget by its name, the add-ons' included.
   final Map<String, UiWidget> kit;
+
+  /// What [createUiWidgets] was given, in order: the order their sessions
+  /// hear events in.
+  final List<UiAddon> addons;
 }
 
 /// [widget] built from [source], reading tokens through [resolve] when given

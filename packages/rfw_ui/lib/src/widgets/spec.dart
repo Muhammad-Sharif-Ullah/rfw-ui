@@ -20,6 +20,7 @@ class UiWidget {
     required this.build,
     this.example,
     this.needsUiRuntime = false,
+    this.section,
   });
 
   /// What a remote file calls it: `TextField(...)`.
@@ -27,6 +28,10 @@ class UiWidget {
 
   /// Where the catalog files it.
   final UiGroup group;
+
+  /// Where the catalog files it instead of [group], by name: an add-on's own
+  /// heading.
+  final String? section;
 
   /// A sentence or two: what it is and anything rfw-specific about using it.
   final String doc;
@@ -45,7 +50,7 @@ class UiWidget {
 
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
-    'group': group.name,
+    'group': section ?? group.name,
     'doc': doc,
     'params': <Map<String, Object?>>[keyParam.toJson(), for (final UiParam p in params) p.toJson()],
     if (example != null) 'example': example,
@@ -53,7 +58,7 @@ class UiWidget {
   };
 }
 
-enum UiGroup { layout, text, material, input, navigation, dialog, cupertino, sliver, builder, paint, motion, effect, gesture, coach }
+enum UiGroup { layout, text, material, input, navigation, dialog, cupertino, sliver, builder, paint, motion, effect, gesture }
 
 /// One argument a widget reads.
 ///

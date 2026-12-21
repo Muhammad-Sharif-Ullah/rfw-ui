@@ -2,11 +2,17 @@
 
 ## Unreleased
 
-### Coach marks
-- `CoachTarget` and `CoachLabel`, and the actions `ui.coach`, `ui.coachNext`,
-  `ui.after`, `ui.step`, `ui.undo`, `ui.check` and `ui.filter`: a whole
-  coach-mark walkthrough, its form checks and its Back, written in the remote
-  file (`doc/coach.md`).
+### Add-ons
+- `UiAddon`: a package or an app plugs its own widgets and actions into the
+  kit with `createUiWidgets(addons: [...])`. Each `UiRemoteWidget` opens one
+  `UiAddonSession` per add-on, shared by its dialogs and found from any of its
+  trees with `UiScopeData.session<T>()`; a session hears every event first,
+  may take one, and may wrap the screen.
+
+### Form actions
+- `ui.after`, `ui.check` and `ui.filter`: a write after a delay, a field's
+  text punctuated and judged by a rule (its verdict written as typed), and a
+  list filtered by a field.
 
 ### Motion
 - `Animate`: one widget for entrance, loop, ping-pong, delay, stagger and

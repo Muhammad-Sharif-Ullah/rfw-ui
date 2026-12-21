@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:rfw/rfw.dart';
 
-import '../actions/coach.dart';
+import '../actions/addon.dart';
 
 /// The identity a remote file gives a widget: `key: "email"`, `key: item.id`.
 ///
@@ -69,13 +69,26 @@ String? _scalar(DataSource source, List<Object> at) =>
 /// another, whose [parent] is the tree that opened it -- so a name is looked
 /// up where the action fired first, and then in its openers.
 class UiScopeData {
-  UiScopeData({this.parent, UiCoach? coach}) : coach = coach ?? parent?.coach;
+  UiScopeData({this.parent, List<UiAddonSession> sessions = const <UiAddonSession>[]}) : _held = sessions;
 
   final UiScopeData? parent;
 
-  /// Where `CoachTarget`s file their spots: the screen's, shared by the
-  /// dialogs it opens, so a step can point at a button in one.
-  final UiCoach? coach;
+  /// The add-ons' sessions of the screen, held by the screen's tree.
+  final List<UiAddonSession> _held;
+
+  /// The session of type [T] of the screen this tree belongs to -- the same
+  /// one from the screen and from any dialog it opened -- or null when no
+  /// such add-on is installed.
+  T? session<T extends UiAddonSession>() {
+    for (UiScopeData? scope = this; scope != null; scope = scope.parent) {
+      for (final UiAddonSession session in scope._held) {
+        if (session is T) {
+          return session;
+        }
+      }
+    }
+    return null;
+  }
 
   final Map<String, FocusNode> _inputs = <String, FocusNode>{};
 

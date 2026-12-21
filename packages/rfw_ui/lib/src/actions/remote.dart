@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:rfw/rfw.dart';
 
+import '../library.dart';
 import '../runtime/runtime.dart';
 import '../widgets/scope.dart';
 import 'actions.dart';
-import 'coach.dart';
+import 'addon.dart';
 import 'store.dart';
 
 /// A [RemoteWidget] whose `ui.*` events work: dialogs, sheets, snack bars,
@@ -37,21 +40,35 @@ class UiRemoteWidget extends StatefulWidget {
 }
 
 class _UiRemoteWidgetState extends State<UiRemoteWidget> {
-  /// The coach mark of this screen and its dialogs, kept across a new
-  /// dispatcher so its armed step, waits and steps taken survive one.
-  final UiCoach _coach = UiCoach();
+  /// What the add-ons of the `ui` library keep for this screen and its
+  /// dialogs: opened once, and kept across a new dispatcher.
+  late final UiAddonScreen _screen;
+  late final List<UiAddonSession> _sessions;
 
-  late UiActions _actions = _create();
+  late UiActions _actions;
 
-  UiActions _create() => UiActions(
+  /// `ui.after`'s waits and the saving marks, dropped with the screen.
+  final Set<Timer> _waits = <Timer>{};
+
+  UiActions _create(UiStore store) => UiActions(
     runtime: widget.runtime,
     library: widget.widget.library,
-    store: widget.store ?? UiStore(widget.data),
-    coach: _coach..page = widget.widget.toString(),
+    store: store,
+    sessions: _sessions,
+    wait: _wait,
     // Read through the widget, so a new handler takes effect without a new
     // dispatcher -- and without forgetting what ui.set has written.
     onEvent: (String name, DynamicMap args) => widget.onEvent?.call(name, args),
   )..modalBuilder = _prepareModal;
+
+  void _wait(Duration delay, VoidCallback run) {
+    late final Timer wait;
+    wait = Timer(delay, () {
+      _waits.remove(wait);
+      run();
+    });
+    _waits.add(wait);
+  }
 
   /// Where dialogs and sheets are built: a runtime of their own, holding the
   /// screen's libraries and one more per modal depth.
@@ -66,12 +83,19 @@ class _UiRemoteWidgetState extends State<UiRemoteWidget> {
   void initState() {
     super.initState();
     widget.runtime.addListener(_syncModals);
+    final UiStore store = widget.store ?? UiStore(widget.data);
+    _screen = UiAddonScreen(store: store, page: widget.widget.toString());
+    final WidgetLibrary? kit = widget.runtime.libraries[uiLibraryName];
+    _sessions = List<UiAddonSession>.unmodifiable(<UiAddonSession>[
+      if (kit is UiWidgetLibrary)
+        for (final UiAddon addon in kit.addons) addon.open(_screen),
+    ]);
+    _actions = _create(store);
   }
 
   @override
   void didUpdateWidget(UiRemoteWidget old) {
     super.didUpdateWidget(old);
-    _coach.page = widget.widget.toString();
     if (widget.runtime != old.runtime) {
       old.runtime.removeListener(_syncModals);
       widget.runtime.addListener(_syncModals);
@@ -81,15 +105,22 @@ class _UiRemoteWidgetState extends State<UiRemoteWidget> {
         widget.data != old.data ||
         widget.store != old.store ||
         widget.widget.library != old.widget.library) {
-      _actions = _create();
+      _actions = _create(widget.store ?? UiStore(widget.data));
     }
+    _screen.update(store: _actions.store, page: widget.widget.toString());
   }
 
   @override
   void dispose() {
     widget.runtime.removeListener(_syncModals);
     _modals?.dispose();
-    _coach.dispose();
+    for (final Timer wait in _waits) {
+      wait.cancel();
+    }
+    for (final UiAddonSession session in _sessions) {
+      session.dispose();
+    }
+    _screen.dispose();
     super.dispose();
   }
 
@@ -140,16 +171,13 @@ class _UiRemoteWidgetState extends State<UiRemoteWidget> {
   }
 
   @override
-  Widget build(BuildContext context) => UiCoachHost(
-    coach: _coach,
-    child: _UiHost(
-      actions: _actions,
-      depth: 0,
-      runtime: widget.runtime,
-      data: widget.data,
-      widget: widget.widget,
-    ),
-  );
+  Widget build(BuildContext context) {
+    Widget screen = _UiHost(actions: _actions, depth: 0, runtime: widget.runtime, data: widget.data, widget: widget.widget);
+    for (final UiAddonSession session in _sessions) {
+      screen = session.wrap(screen);
+    }
+    return screen;
+  }
 }
 
 /// One remote tree -- the screen, or a modal -- with its events dispatched
@@ -182,7 +210,12 @@ class _UiHost extends StatefulWidget {
 class _UiHostState extends State<_UiHost> {
   // Held for the life of the tree: every key in it is equal by this object,
   // so a new one would be a new key for every widget, and a fresh state.
-  late final UiScopeData _scope = UiScopeData(parent: widget.opener, coach: widget.actions.coach);
+  // The screen's holds the add-ons' sessions; a dialog's finds them through
+  // its opener.
+  late final UiScopeData _scope = UiScopeData(
+    parent: widget.opener,
+    sessions: widget.opener == null ? widget.actions.sessions : const <UiAddonSession>[],
+  );
 
   @override
   Widget build(BuildContext context) => UiScope(
