@@ -4,7 +4,7 @@ import 'package:rfw/formats.dart' show parseLibraryFile;
 import 'package:rfw/rfw.dart';
 import 'package:rfw_coach/rfw_coach.dart';
 // The painter is not exported; its hole is what the scaled test measures.
-import 'package:rfw_coach/src/coach_overlay.dart' show UiCoachShadePainter;
+import 'package:rfw_coach/src/coach_overlay.dart' show UiCoachLayer, UiCoachShadePainter;
 import 'package:rfw_ui/rfw_ui.dart';
 
 const LibraryName _main = LibraryName(<String>['main']);
@@ -69,6 +69,14 @@ const String _coachPage = '''
   ]);
 ''';
 
+/// The coach add-on, keeping the session it opened so a test can ask it.
+class _Spy extends UiCoachAddon {
+  UiCoachSession? session;
+
+  @override
+  UiCoachSession open(UiAddonScreen screen) => session = super.open(screen);
+}
+
 void main() {
   testWidgets('ui.step records, ui.undo restores, and fires else when there is nothing left', (WidgetTester tester) async {
     final _Harness h = await _pump(
@@ -117,6 +125,41 @@ void main() {
     await tester.tapAt(tester.getCenter(find.text('Go')));
     await tester.pump();
     expect(h.names, <String>['went']);
+    expect(_hint, findsNothing);
+  });
+
+  testWidgets('a shade put away before it is first drawn leaves nothing behind', (WidgetTester tester) async {
+    final _Spy spy = _Spy();
+    final Runtime runtime = createUiRuntime()
+      ..update(uiLibraryName, createUiWidgets(addons: <UiAddon>[spy]))
+      ..update(_main, parseLibraryFile('import ui;\n$_coachPage'));
+    addTearDown(runtime.dispose);
+    final DynamicContent data = DynamicContent();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: UiRemoteWidget(
+            runtime: runtime,
+            data: data,
+            store: UiStore(data)..setAll(<String, Object?>{'page': 'a'}),
+            widget: const FullyQualifiedWidgetName(_main, 'root'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Show'));
+    // Frame by frame, until the shade has been put up but not yet drawn.
+    for (int i = 0; i < 40 && !spy.session!.coach.showing; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(spy.session!.coach.showing, isTrue);
+    expect(find.byType(UiCoachLayer), findsNothing);
+
+    // A page asking again in that frame, the way a lesson re-points its coach.
+    await tester.tap(find.text('Hide'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(UiCoachLayer), findsNothing);
     expect(_hint, findsNothing);
   });
 
@@ -281,6 +324,39 @@ void main() {
     await tester.tapAt(tester.getCenter(find.text('Inside')));
     await tester.pump();
     expect(h.names, <String>['inner']);
+  });
+
+  testWidgets('a page change takes the last page\'s shade and step away', (WidgetTester tester) async {
+    final Runtime runtime = createUiRuntime()
+      ..update(uiLibraryName, createUiWidgets(addons: const <UiAddon>[UiCoachAddon()]))
+      ..update(_main, parseLibraryFile('import ui;\n$_coachPage\nwidget other = Column(children: [CoachTarget(id: "go", '
+          'text: "Tap here please", child: TextButton(child: "Go", onPressed: event "went" {})), '
+          'TextButton(child: "Elsewhere", onPressed: event "ui.set" { key: "x", value: 2 })]);'));
+    addTearDown(runtime.dispose);
+    final DynamicContent data = DynamicContent();
+    final UiStore store = UiStore(data)..setAll(<String, Object?>{'page': 'a'});
+    Future<void> show(String page) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: UiRemoteWidget(runtime: runtime, data: data, store: store, widget: FullyQualifiedWidgetName(_main, page)),
+        ),
+      ),
+    );
+
+    await show('root');
+    await tester.tap(find.text('Show'));
+    await _settle(tester);
+    expect(_hint, findsOneWidget);
+
+    // The next page files a target of the same name, which the last page's
+    // step must not point at: that page never asked for it.
+    await show('other');
+    await _settle(tester);
+    expect(find.byType(UiCoachLayer), findsNothing);
+    await tester.tap(find.text('Elsewhere'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+    expect(_hint, findsNothing, reason: 'a wrong tap brings back only this page\'s step');
   });
 
   testWidgets('ui.undo after a page change undoes that page\'s steps', (WidgetTester tester) async {

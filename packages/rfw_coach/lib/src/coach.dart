@@ -112,7 +112,26 @@ class UiCoach {
   final Map<String, List<_Step>> _steps = <String, List<_Step>>{};
 
   /// Which screen [ui.step] records under: the remote widget's name.
-  String page = '';
+  ///
+  /// A different page takes the last one's coach with it: its shade, the
+  /// step it was waiting on, a held verdict and the spot a picker would come
+  /// back to all belonged to a page that is gone, and the new page asks for
+  /// its own. The steps stay, so coming back to a page undoes its own. Set
+  /// while the screen builds, so it writes nothing into the store.
+  String get page => _page;
+  String _page = '';
+  set page(String value) {
+    if (value == _page) {
+      return;
+    }
+    _page = value;
+    _pending = null;
+    _returnTo = null;
+    _restingOn = null;
+    _armed = const <String>[];
+    _settle?.cancel();
+    _hide();
+  }
 
   bool get _typing => _mounted && (MediaQuery.maybeViewInsetsOf(_context!)?.bottom ?? 0) > 0;
 
@@ -639,11 +658,14 @@ class UiCoach {
     _holeWatch = null;
     final OverlayEntry? entry = _showing;
     _showing = null;
+    // Removed whether or not it has been drawn yet: a shade inserted this
+    // frame is not mounted until the next, and one put away in between --
+    // a page pointing again at once -- has to leave the overlay all the same.
+    // [_showing] holds only an entry [_show] inserted and nothing has removed.
     if (entry != null) {
-      if (entry.mounted) {
-        entry.remove();
-      }
-      entry.dispose();
+      entry
+        ..remove()
+        ..dispose();
     }
   }
 

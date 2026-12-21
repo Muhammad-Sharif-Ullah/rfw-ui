@@ -70,6 +70,11 @@ tap on the screen that does not move the file on brings it back after 350 ms.
 A sheet or dialog opened through the hole and closed with nothing picked
 points the coach back where it was.
 
+When the `UiRemoteWidget` is pointed at another root widget -- one screen
+showing page after page -- the last page's coach goes with it: the shade, the
+armed step, a held verdict and a pending point-back. The new page asks for its
+own. Its steps are kept, so coming back to that page undoes its own.
+
 ## Walking a form
 
 A `step: true` target is one link of a chain. Put one id -- `form.next` --
