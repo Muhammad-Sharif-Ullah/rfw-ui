@@ -91,7 +91,7 @@ class UiTourSession extends UiAddonSession {
       case 'tour.end':
         event.fire(event.args['then']);   // an argument event: `then: event "nav.back" {}`, a name, or a list
       default:
-        return false;                     // not ours: later add-ons, then the kit, then onEvent
+        return false;                     // not ours: later add-ons, then the kit; names it doesn't know reach onEvent
     }
     return true;                          // taken: nothing else sees it
   }
@@ -120,6 +120,9 @@ Points that matter:
 - **From a widget or a dialog**, find the session through the scope (as `rfw_coach/lib/src/widgets.dart`):
   `UiScope.maybeOf(context)?.session<UiTourSession>()` — null under a plain `RemoteWidget` or
   when the add-on isn't installed; the widget must then still render (e.g. just its child).
+- **Page changes.** `pageChanges` notifies from inside the host's build (`didUpdateWidget`), so
+  a listener must not call `setState`/`markNeedsBuild` synchronously: reset plain fields, or
+  defer anything that rebuilds to after the frame (`SchedulerBinding.instance.addPostFrameCallback`).
 - **Store.** `UiAddonScreen.store` may be replaced (new `store`/`data`) with no notification:
   never cache it in a field.
 
@@ -165,8 +168,8 @@ flutter test && flutter analyze                       # confirm
 Pump a real screen with the add-on installed, as `rfw_coach/test/coach_test.dart` `_pump` does:
 `createUiRuntime()..update(uiLibraryName, createUiWidgets(addons: const <UiAddon>[UiTourAddon()]))`,
 a `UiRemoteWidget` with an `onEvent` that records events, and assert on the store and the
-recorded events. Include: the session is disposed with the screen (leak tracker), events not
-taken reach `onEvent`, and the dialog path finds the same session.
+recorded events. Include: the session is disposed with the screen (leak tracker), a non-`ui.*`
+event it does not take reaches `onEvent`, and the dialog path finds the same session.
 
 ## 6. Wire it up
 

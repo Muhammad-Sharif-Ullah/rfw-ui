@@ -41,7 +41,9 @@ sed -i '' "s/ref: [0-9a-f]\{40\}/ref: $SHA/g" pubspec.yaml && flutter pub get
 ```
 
 To track a branch instead, point both at `ref: main` and add a `dependency_overrides` entry for
-`rfw` with the same git coordinates; the override collapses the two refs onto one.
+`rfw` with the same git coordinates; the override collapses the two refs onto one. An app that
+also uses `rfw_coach` (which depends on `rfw` and `rfw_ui` by path) must override `rfw` **and**
+`rfw_ui` that way, every entry at the same ref.
 
 While working on the kit itself, override it with a local path and drop the override before
 committing:
@@ -54,5 +56,5 @@ dependency_overrides:
 
 ## Licenses
 
-`packages/rfw` is BSD-3-Clause, Copyright 2013 The Flutter Authors. `packages/rfw_ui` is
-BSD-3-Clause, Copyright 2026 ASG Security.
+`packages/rfw` is BSD-3-Clause, Copyright 2013 The Flutter Authors. `packages/rfw_ui` and
+`packages/rfw_coach` are BSD-3-Clause, Copyright 2026 ASG Security.

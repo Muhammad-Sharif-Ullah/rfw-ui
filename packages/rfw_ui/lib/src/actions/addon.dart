@@ -38,7 +38,10 @@ class UiAddonScreen {
   /// The remote widget the screen shows: `main:root`.
   String get page => _page.value;
 
-  /// Notifies when [page] changes.
+  /// Notifies when [page] changes. It notifies from inside [UiRemoteWidget]'s
+  /// build (`didUpdateWidget`), so a listener must not call `setState` or
+  /// `markNeedsBuild` synchronously: reset plain fields, or defer anything that
+  /// rebuilds to after the frame.
   Listenable get pageChanges => _page;
 
   /// Called by [UiRemoteWidget] when it is handed a new store or widget.

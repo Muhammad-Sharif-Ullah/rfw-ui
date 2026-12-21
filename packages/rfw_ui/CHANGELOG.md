@@ -8,12 +8,15 @@
   `UiAddonSession` per add-on, shared by its dialogs and found from any of its
   trees with `UiScopeData.session<T>()`; a session hears every event first,
   may take one, and may wrap the screen.
+  `UiAddonScreen.pageChanges` notifies during the host's build: listeners
+  must not rebuild synchronously.
 
 ### Form actions
 - `ui.after`, `ui.check` and `ui.filter`: a write after a delay, a field's
   text punctuated and judged by a rule (its verdict written as typed), and a
   list filtered by a field. A `ui.check` with no `key` still writes its
   verdict to `ok`.
+  Documented in `doc/form-actions.md`.
 
 ### Motion
 - `Animate`: one widget for entrance, loop, ping-pong, delay, stagger and

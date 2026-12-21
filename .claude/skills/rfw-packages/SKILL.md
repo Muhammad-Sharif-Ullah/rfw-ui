@@ -44,12 +44,14 @@ theme changes go in `rfw_ui/lib/src/theme`; do not grow `rfw_theme`.
 
 ## How events flow
 
-`UiRemoteWidget.dispatch` (in `UiActions`), for every event from a screen or its dialogs:
+`UiActions.dispatch` (which `UiRemoteWidget` builds), for every event from a screen or its dialogs:
 
 1. every installed session's `observe(event)`, in `addons` order;
 2. every session's `handle(event)` in order — the first to return `true` takes it, nothing else runs;
 3. the kit's own `switch` on `ui.*` names;
-4. anything left (any non-`ui.*` name, or a kit action with nothing to do) goes to `onEvent`.
+4. anything left goes to `onEvent`: a non-`ui.*` name, or a `ui.*` name the kit does not know.
+   A kit action with nothing to do (no `key`, nothing to scroll to…) is swallowed by its `case`,
+   not passed on; the one exception is `ui.themeMode` with no `UiTheme` above the screen.
 
 So an app's handling through `onEvent` is unchanged by add-ons unless an add-on takes that name.
 
@@ -84,7 +86,8 @@ later swap does not reopen them. Without the add-on, its widgets are unknown and
 Each package is a git dependency with `path: packages/<pkg>`. `rfw_ui` and `rfw_coach` depend on
 `../rfw` and `../rfw_ui` by path, which pub resolves at the **same commit** they were fetched
 from — so every rfw-ui package an app lists (and its `rfw`, direct or in `dependency_overrides`)
-must use the **same `ref`**, or version solving fails.
+must use the **same `ref`**, or version solving fails. A consumer tracking a branch (`ref: <branch>`)
+that uses `rfw_coach` must override `rfw` and `rfw_ui` too, all at that same ref.
 
 ```yaml
   rfw_coach:
