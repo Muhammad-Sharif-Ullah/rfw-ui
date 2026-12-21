@@ -83,6 +83,9 @@ class UiCoachSession extends UiAddonSession {
   }
 }
 
+UiParam _p(String name, String type, [String? doc, String? defaultValue]) =>
+    UiParam(name, type, doc: doc, defaultValue: defaultValue);
+
 /// The events the coach takes, for the catalog. `ui.check` is the kit's; the
 /// coach only changes when its verdict is published.
 final List<UiAction> coachActions = <UiAction>[
@@ -93,7 +96,7 @@ final List<UiAction> coachActions = <UiAction>[
         'Tapping the hole runs the target\'s `onTap`; tapping the shade puts the hint away until the next wrong '
         'move. The step stays armed until `ui.step`, `ui.undo` or another `ui.coach`. No ids hides it. '
         'Several ids are a choice: one hole around them all.',
-    params: <UiParam>[p('ids', 'List<String>', 'The `CoachTarget` ids to point at; the first on screen gets the bubble.')],
+    params: <UiParam>[_p('ids', 'List<String>', 'The `CoachTarget` ids to point at; the first on screen gets the bubble.')],
     example: 'FilledButton(child: "Show me", onPressed: event "ui.coach" { ids: ["add"] })',
   ),
   UiAction(
@@ -108,7 +111,7 @@ final List<UiAction> coachActions = <UiAction>[
     'ui.step',
     doc: 'Writes a value into data as one step of the screen, remembering what was there and what the coach was '
         'pointing at, so `ui.undo` can put both back. A step that changes nothing is not recorded.',
-    params: <UiParam>[p('key', 'String', 'A dotted path.'), p('value', 'value')],
+    params: <UiParam>[_p('key', 'String', 'A dotted path.'), _p('value', 'value')],
     example: 'FilledButton(child: "Next", onPressed: event "ui.step" { key: "page", value: "details" })',
   ),
   UiAction(
@@ -116,7 +119,7 @@ final List<UiAction> coachActions = <UiAction>[
     doc: 'Undoes the screen\'s last `ui.step` and points the coach where it pointed then (or hides it). A step '
         'whose key held nothing before is passed over. With no step left, fires `else` -- an event written in '
         'place, `event "nav.back" {}`, or a list of them.',
-    params: <UiParam>[p('else', 'event', 'What Back means when there is no step to undo.')],
+    params: <UiParam>[_p('else', 'event', 'What Back means when there is no step to undo.')],
     example: 'IconButton(icon: "arrow_back", onPressed: event "ui.undo" { else: event "nav.back" {} })',
   ),
 ];

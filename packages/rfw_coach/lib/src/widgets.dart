@@ -6,7 +6,7 @@ import 'coach.dart';
 import 'coach_overlay.dart';
 
 /// Shorthand for a parameter, as the kit writes its own.
-UiParam p(String name, String type, [String? doc, String? defaultValue]) =>
+UiParam _p(String name, String type, [String? doc, String? defaultValue]) =>
     UiParam(name, type, doc: doc, defaultValue: defaultValue);
 
 /// The two widgets a walkthrough is written with: the spots `ui.coach`
@@ -22,35 +22,35 @@ final List<UiWidget> coachWidgets = <UiWidget>[
         'swallows the tap, so `onTap` is the spot\'s own event, run when the hole is tapped. Under a plain '
         'RemoteWidget, with no UiRemoteWidget above, it only shows its child.',
     params: <UiParam>[
-      p('id', 'String', 'The name `ui.coach` points at. Moving it to another widget moves a `step` chain on.'),
-      p('child', 'Widget'),
-      p('text', 'String', 'The hint in the bubble. `**words**` are bold.'),
-      p('label', 'String', 'The small caps label over the hint; wins over the `CoachLabel` on screen.'),
-      p('stage', 'int', 'Which part this is, counted from one: drawn as `STEP stage OF of` and dashes.'),
-      p('of', 'int', 'How many parts there are.'),
-      p(
+      _p('id', 'String', 'The name `ui.coach` points at. Moving it to another widget moves a `step` chain on.'),
+      _p('child', 'Widget'),
+      _p('text', 'String', 'The hint in the bubble. `**words**` are bold.'),
+      _p('label', 'String', 'The small caps label over the hint; wins over the `CoachLabel` on screen.'),
+      _p('stage', 'int', 'Which part this is, counted from one: drawn as `STEP stage OF of` and dashes.'),
+      _p('of', 'int', 'How many parts there are.'),
+      _p(
         'step',
         'bool',
         'One link of a chain the file moves on by itself: tapping the hole leaves the step armed, '
             'and the hole follows the name to wherever the file puts it next.',
         'false',
       ),
-      p(
+      _p(
         'input',
         'bool',
         'The child is typed into: tapping the hole focuses its text field and opens the keyboard '
             'instead of running onTap.',
         'false',
       ),
-      p(
+      _p(
         'through',
         'bool',
         'Reachable through the shade: a tap that lands on it while another spot is lit runs its onTap '
             'instead of being a miss. For a way out that is always allowed, such as Back.',
         'false',
       ),
-      p('onTap', 'event', 'Run when the hole is tapped.'),
-      p(
+      _p('onTap', 'event', 'Run when the hole is tapped.'),
+      _p(
         'onSkip',
         'event',
         'Offered as SKIP in the bubble, for a spot that may be left undone. An empty `input` '
@@ -80,7 +80,7 @@ final List<UiWidget> coachWidgets = <UiWidget>[
     doc:
         'Draws nothing; files the label the next coach hint wears over its text, for every `CoachTarget` '
         'without a label of its own. Put one on each part of a walkthrough.',
-    params: <UiParam>[p('label', 'String'), p('stage', 'int'), p('of', 'int')],
+    params: <UiParam>[_p('label', 'String'), _p('stage', 'int'), _p('of', 'int')],
     build: (UiArgs a) => _CoachLabelMark(coach: _coachOf(a), label: _label(a)),
     example: 'CoachLabel(label: "New record", stage: 2, of: 4)',
   ),

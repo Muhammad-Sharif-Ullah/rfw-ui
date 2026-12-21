@@ -191,10 +191,14 @@ class UiCoach {
   /// Every event fired from the screen passes through here first. Moving on
   /// disarms the step; the field helpers leave it alone; anything else is a
   /// wrong move and brings the hint back. The kit's own inputs (`ui.set` as
-  /// a field is typed into, a dialog opening) are not moves.
+  /// a field is typed into, a dialog opening) are not moves. A held verdict
+  /// belongs to its step, and goes when the file moves on.
   void heard(String name) {
     if (name == 'ui.step' || name == 'ui.undo') {
       _returnTo = null;
+    }
+    if (name == 'ui.step' || name == 'ui.coach' || name == 'ui.undo') {
+      _pending = null;
     }
     if (_armed.isEmpty) {
       return;

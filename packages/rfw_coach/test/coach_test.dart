@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rfw/formats.dart' show parseLibraryFile;
 import 'package:rfw/rfw.dart';
-import 'package:rfw_ui/rfw_ui.dart';
 import 'package:rfw_coach/rfw_coach.dart';
 // The painter is not exported; its hole is what the scaled test measures.
 import 'package:rfw_coach/src/coach_overlay.dart' show UiCoachShadePainter;
+import 'package:rfw_ui/rfw_ui.dart';
 
 const LibraryName _main = LibraryName(<String>['main']);
 
@@ -105,8 +105,6 @@ void main() {
     expect(h.names, <String>['nav.back']);
     expect(h.events.single.$2['from'], 'undo');
   });
-
-
 
   testWidgets('ui.coach shades a CoachTarget, and its hole runs onTap', (WidgetTester tester) async {
     final _Harness h = await _pump(tester, _coachPage, seed: <String, Object?>{'page': 'a'});
@@ -415,5 +413,32 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(h.store.get('f.saved'), '');
     await _settle(tester);
+  });
+
+  testWidgets('a held verdict is dropped when the step moves on', (WidgetTester tester) async {
+    final _Harness h = await _pump(tester, '''
+      widget root = Column(children: [
+        CoachTarget(id: "f", text: "Tap here please", step: true, input: true, child: TextField(
+          onChanged: event "ui.check" { key: "f.name", rule: "name", ok: "f.nameOk" },
+          onSubmitted: [event "ui.step" { key: "page", value: "b" }, event "ui.coach" { ids: ["g"] }],
+        )),
+        CoachTarget(id: "g", text: "Next hint", step: true, onTap: event "ui.coachNext" {}, child: Text(text: "Gee")),
+        TextButton(child: "Show", onPressed: event "ui.coach" { ids: ["f"] }),
+      ]);
+    ''', seed: <String, Object?>{'page': 'a'});
+    await tester.tap(find.text('Show'));
+    await _settle(tester);
+    await tester.enterText(find.byType(TextField), 'Jo');
+    expect(h.store.get('f.nameOk'), isNull, reason: 'held');
+
+    // The field is left by a step, not by ui.coachNext; the next step is armed.
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(h.store.get('page'), 'Jo', reason: 'the step took the field\'s value');
+    expect(find.text('Next hint', findRichText: true), findsOneWidget);
+
+    await tester.tapAt(tester.getCenter(find.text('Gee')));
+    await _settle(tester);
+    expect(h.store.get('f.nameOk'), isNull, reason: 'the verdict belonged to the step that was left');
   });
 }
