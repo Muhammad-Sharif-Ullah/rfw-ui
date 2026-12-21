@@ -1,0 +1,25 @@
+name: rfw_coach
+description: "Coach marks, walkthrough steps and Back for rfw_ui screens: an add-on that plugs ui.coach, ui.coachNext, ui.step, ui.undo, CoachTarget and CoachLabel into the kit."
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  rfw:
+    path: ../rfw
+  rfw_ui:
+    path: ../rfw_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Every test fails if it leaves a controller, a focus node or any other
+  # disposable undisposed; see test/flutter_test_config.dart.
+  leak_tracker_flutter_testing: any
+  # forceGC, for tests that a widget gone from the screen is let go of.
+  leak_tracker: any
+  flutter_lints: ^6.0.0

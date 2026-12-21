@@ -1,12 +1,15 @@
 # rfw-ui
 
-Two Flutter packages, used together:
+Flutter packages, used together:
 
 - **`packages/rfw`** — [Remote Flutter Widgets](https://pub.dev/packages/rfw) 1.1.4 with
   changes of our own. Every change and its reason is in
   [`packages/rfw/PATCHES.md`](packages/rfw/PATCHES.md).
 - **`packages/rfw_ui`** — a UI kit for rfw: the widgets rfw leaves out, theme tokens instead of
   repeated styles, actions for dialogs, sheets and pickers, and a `ThemeData` that is data.
+- **`packages/rfw_coach`** — coach marks, walkthrough steps and Back, as an add-on of `rfw_ui`:
+  `createUiWidgets(addons: const [UiCoachAddon()])`. See
+  [`packages/rfw_coach/doc/coach.md`](packages/rfw_coach/doc/coach.md).
 - **`packages/rfw_theme`** — Flutter theming delivered as data: reads a theme document the way
   the Ally DevPortal publishes it and builds a `ThemeData`. Depends on Flutter only.
 

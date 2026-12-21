@@ -1,0 +1,149 @@
+{
+  "library": "ui",
+  "version": 1,
+  "widgets": [
+    {
+      "name": "CoachTarget",
+      "group": "coach",
+      "doc": "Marks its child as a spot the coach mark can point at, under `id`; `ui.coach { ids: [id] }` then shades the screen with a hole over it and shows `text` in a bubble. It draws nothing itself. The shade swallows the tap, so `onTap` is the spot's own event, run when the hole is tapped. Under a plain RemoteWidget, with no UiRemoteWidget above, it only shows its child.",
+      "params": [
+        {
+          "name": "key",
+          "type": "Key",
+          "doc": "Names this widget within its screen or dialog. In a list, its state moves with its item when the list reorders; a new key is a fresh widget; `ui.focus` and `ui.scrollTo` find a widget by it."
+        },
+        {
+          "name": "id",
+          "type": "String",
+          "doc": "The name `ui.coach` points at. Moving it to another widget moves a `step` chain on."
+        },
+        {
+          "name": "child",
+          "type": "Widget"
+        },
+        {
+          "name": "text",
+          "type": "String",
+          "doc": "The hint in the bubble. `**words**` are bold."
+        },
+        {
+          "name": "label",
+          "type": "String",
+          "doc": "The small caps label over the hint; wins over the `CoachLabel` on screen."
+        },
+        {
+          "name": "stage",
+          "type": "int",
+          "doc": "Which part this is, counted from one: drawn as `STEP stage OF of` and dashes."
+        },
+        {
+          "name": "of",
+          "type": "int",
+          "doc": "How many parts there are."
+        },
+        {
+          "name": "step",
+          "type": "bool",
+          "doc": "One link of a chain the file moves on by itself: tapping the hole leaves the step armed, and the hole follows the name to wherever the file puts it next.",
+          "default": "false"
+        },
+        {
+          "name": "input",
+          "type": "bool",
+          "doc": "The child is typed into: tapping the hole focuses its text field and opens the keyboard instead of running onTap.",
+          "default": "false"
+        },
+        {
+          "name": "through",
+          "type": "bool",
+          "doc": "Reachable through the shade: a tap that lands on it while another spot is lit runs its onTap instead of being a miss. For a way out that is always allowed, such as Back.",
+          "default": "false"
+        },
+        {
+          "name": "onTap",
+          "type": "event",
+          "doc": "Run when the hole is tapped."
+        },
+        {
+          "name": "onSkip",
+          "type": "event",
+          "doc": "Offered as SKIP in the bubble, for a spot that may be left undone. An empty `input` finished with `ui.coachNext` runs it too."
+        }
+      ],
+      "example": "CoachTarget(id: \"add\", text: \"Tap **Add** to start\", onTap: event \"add\" {}, child: FilledButton(child: \"Add\", onPressed: event \"add\" {}))"
+    },
+    {
+      "name": "CoachLabel",
+      "group": "coach",
+      "doc": "Draws nothing; files the label the next coach hint wears over its text, for every `CoachTarget` without a label of its own. Put one on each part of a walkthrough.",
+      "params": [
+        {
+          "name": "key",
+          "type": "Key",
+          "doc": "Names this widget within its screen or dialog. In a list, its state moves with its item when the list reorders; a new key is a fresh widget; `ui.focus` and `ui.scrollTo` find a widget by it."
+        },
+        {
+          "name": "label",
+          "type": "String"
+        },
+        {
+          "name": "stage",
+          "type": "int"
+        },
+        {
+          "name": "of",
+          "type": "int"
+        }
+      ],
+      "example": "CoachLabel(label: \"New record\", stage: 2, of: 4)"
+    }
+  ],
+  "actions": [
+    {
+      "name": "ui.coach",
+      "doc": "Points the coach mark at a `CoachTarget`: after the frame, waits for the spot, scrolls it into view, shades the screen with a hole over the first of `ids` that is on screen and shows its `text` in a bubble. Tapping the hole runs the target's `onTap`; tapping the shade puts the hint away until the next wrong move. The step stays armed until `ui.step`, `ui.undo` or another `ui.coach`. No ids hides it. Several ids are a choice: one hole around them all.",
+      "params": [
+        {
+          "name": "ids",
+          "type": "List<String>",
+          "doc": "The `CoachTarget` ids to point at; the first on screen gets the bubble."
+        }
+      ],
+      "example": "FilledButton(child: \"Show me\", onPressed: event \"ui.coach\" { ids: [\"add\"] })"
+    },
+    {
+      "name": "ui.coachNext",
+      "doc": "Says the field the coach points at is finished -- wire a field's `onSubmitted` here. A held `ui.check` verdict is published first; then, if the file has moved the `step` target's id on, the next field gets the caret, and if not, the same field is asked for again. An empty `input` target with `onSkip` is skipped.",
+      "params": [],
+      "example": "TextField(textInputAction: \"next\", onSubmitted: event \"ui.coachNext\" {})"
+    },
+    {
+      "name": "ui.step",
+      "doc": "Writes a value into data as one step of the screen, remembering what was there and what the coach was pointing at, so `ui.undo` can put both back. A step that changes nothing is not recorded.",
+      "params": [
+        {
+          "name": "key",
+          "type": "String",
+          "doc": "A dotted path."
+        },
+        {
+          "name": "value",
+          "type": "value"
+        }
+      ],
+      "example": "FilledButton(child: \"Next\", onPressed: event \"ui.step\" { key: \"page\", value: \"details\" })"
+    },
+    {
+      "name": "ui.undo",
+      "doc": "Undoes the screen's last `ui.step` and points the coach where it pointed then (or hides it). A step whose key held nothing before is passed over. With no step left, fires `else` -- an event written in place, `event \"nav.back\" {}`, or a list of them.",
+      "params": [
+        {
+          "name": "else",
+          "type": "event",
+          "doc": "What Back means when there is no step to undo."
+        }
+      ],
+      "example": "IconButton(icon: \"arrow_back\", onPressed: event \"ui.undo\" { else: event \"nav.back\" {} })"
+    }
+  ]
+}
