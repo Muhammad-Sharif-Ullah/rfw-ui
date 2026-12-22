@@ -157,4 +157,145 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     expect(harness.cancels, 1);
   });
+
+  group('a layer drawn over the page', () {
+    /// The page wraps its text in `Spot`, a local widget whose box carries
+    /// [spotKey]: the call is on line 4.
+    const String spotted = '''
+import ui;
+import spots;
+
+widget root = Spot(
+  child: Container(
+    padding: [24.0],
+    child: Text(text: ['Tap me']),
+  ),
+);
+''';
+    final GlobalKey spotKey = GlobalKey();
+
+    /// The page with [cover] put over it in the navigator's overlay, as a
+    /// coach mark puts its shade and bubble, and inspect mode on.
+    Future<List<InspectPick>> pumpCovered(
+      WidgetTester tester,
+      Widget cover,
+    ) async {
+      final List<InspectPick> picks = <InspectPick>[];
+      enableInspect();
+      addTearDown(() => UiRuntime.decorateLocal = null);
+      final Runtime runtime = createUiRuntime()
+        ..update(uiLibraryName, createUiWidgets())
+        ..update(
+          const LibraryName(<String>['spots']),
+          LocalWidgetLibrary(<String, LocalWidgetBuilder>{
+            'Spot': (BuildContext context, DataSource source) =>
+                SizedBox(key: spotKey, child: source.child(<Object>['child'])),
+          }),
+        )
+        ..update(
+          const LibraryName(<String>['main']),
+          parseLibraryFile(spotted, sourceIdentifier: file),
+        );
+      addTearDown(runtime.dispose);
+      final GlobalKey<NavigatorState> navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          builder: (BuildContext context, Widget? child) => InspectLayer(
+            on: true,
+            textOf: (String path) => path == file ? spotted : null,
+            onPick: picks.add,
+            onCancel: () {},
+            child: child!,
+          ),
+          home: UiRemoteWidget(
+            runtime: runtime,
+            data: DynamicContent(),
+            widget: const FullyQualifiedWidgetName(
+              LibraryName(<String>['main']),
+              'root',
+            ),
+          ),
+        ),
+      );
+      final OverlayEntry entry = OverlayEntry(
+        builder: (BuildContext _) => cover,
+      );
+      navigator.currentState!.overlay!.insert(entry);
+      addTearDown(
+        () => entry
+          ..remove()
+          ..dispose(),
+      );
+      await tester.pump();
+      return picks;
+    }
+
+    testWidgets('a shade over the page is looked through', (
+      WidgetTester tester,
+    ) async {
+      final List<InspectPick> picks = await pumpCovered(
+        tester,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
+          child: const SizedBox.expand(),
+        ),
+      );
+
+      await tester.tapAt(tester.getCenter(find.text('Tap me')));
+      await tester.pump();
+
+      expect(picks.single.widget, 'Text');
+      expect(picks.single.line, 7);
+    });
+
+    testWidgets('a bubble that names a spot picks the call above it', (
+      WidgetTester tester,
+    ) async {
+      final List<InspectPick> picks = await pumpCovered(
+        tester,
+        Stack(
+          children: <Widget>[
+            const Positioned.fill(child: ColoredBox(color: Color(0x80000000))),
+            Positioned(
+              left: 0,
+              top: 300,
+              width: 200,
+              height: 40,
+              child: MetaData(
+                metaData: spotKey,
+                behavior: HitTestBehavior.opaque,
+                child: const SizedBox.expand(key: Key('bubble')),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      // Hovering it outlines the bubble, labelled with the spot's call.
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.byKey(const Key('bubble'))));
+      await tester.pump();
+      expect(find.text('Spot · $file:4'), findsOne);
+      expect(
+        tester.getRect(find.byKey(InspectLayer.outlineKey)),
+        tester.getRect(find.byKey(const Key('bubble'))),
+      );
+
+      await tester.tapAt(tester.getCenter(find.byKey(const Key('bubble'))));
+      await tester.pump();
+      expect(picks.single.widget, 'Spot');
+      expect(picks.single.line, 4);
+
+      // Away from the bubble, the shade is looked through.
+      await tester.tapAt(tester.getCenter(find.text('Tap me')));
+      await tester.pump();
+      expect(picks.last.widget, 'Text');
+    });
+  });
 }

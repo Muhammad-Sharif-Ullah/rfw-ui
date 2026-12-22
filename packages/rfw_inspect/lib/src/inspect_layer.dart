@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -32,6 +33,11 @@ typedef InspectPick = ({
 /// Markers exist only when `enableInspect()` ran before the first build. A
 /// widget under an absorbing `AbsorbPointer` or `IgnorePointer` cannot be
 /// picked: hit testing never reaches it.
+///
+/// A layer drawn over the app that is no rfw call of its own (a coach mark's
+/// shade and bubble) does not block a pick: a point on it with no marker is
+/// looked at through it, and a part of it wrapped in a [MetaData] whose
+/// `metaData` is a [GlobalKey] picks the call above the widget that key is on.
 class InspectLayer extends StatefulWidget {
   const InspectLayer({
     required this.on,
@@ -149,16 +155,57 @@ class _InspectLayerState extends State<InspectLayer> {
 
   /// The innermost marker under [global], and its outline in this layer's
   /// coordinates.
+  ///
+  /// The app itself is hit-tested, not the window: the window's hit test
+  /// stops at this layer, which covers it. Then, in order:
+  ///  * a [MetaData] in the hit path whose `metaData` is a [GlobalKey] stands
+  ///    for the widget that key is on: what is under it picks the nearest
+  ///    marker above that widget, outlined as the [MetaData]'s own box. A
+  ///    layer drawn for a widget, away from it (a coach mark's bubble), points
+  ///    back at the call that wrote it this way;
+  ///  * otherwise, the innermost marker in the hit path;
+  ///  * when there is none, the point is looked at through what caught it
+  ///    (a shade drawn over the screen in an overlay): the nearest thing
+  ///    painted below that, which the point hits, is hit-tested in its place.
   (RfwSourceMarker, Rect)? _markerAt(Offset global) {
     final BuildContext? root = _content.currentContext;
     final RenderObject? box = root?.findRenderObject();
     if (root == null || box is! RenderBox || !box.hasSize) {
       return null;
     }
-    // The app itself is hit-tested, not the window: the window's hit test
-    // stops at this layer, which covers it.
     final BoxHitTestResult result = BoxHitTestResult();
     box.hitTest(result, position: box.globalToLocal(global));
+
+    final List<HitTestEntry> path = result.path.toList();
+    for (int i = 0; i < path.length; i++) {
+      final HitTestTarget target = path[i].target;
+      if (target is! RenderMetaData) {
+        continue;
+      }
+      final Object? key = target.metaData;
+      final BuildContext? stand = key is GlobalKey ? key.currentContext : null;
+      if (stand == null) {
+        continue;
+      }
+      // A marker inside the stand-in itself is still the one under the point.
+      final BoxHitTestResult inside = BoxHitTestResult();
+      path.take(i).forEach(inside.add);
+      final (RfwSourceMarker, Rect)? within = _first(root, inside);
+      if (within != null) {
+        return within;
+      }
+      final RfwSourceMarker? above = _markerAbove(stand);
+      final Rect? rect = _rectOf(target);
+      if (above != null && rect != null) {
+        return (above, rect);
+      }
+    }
+
+    return _first(root, result) ?? _first(root, _beneath(path, global));
+  }
+
+  /// The innermost marker in [result]'s path, and its outline.
+  (RfwSourceMarker, Rect)? _first(BuildContext root, HitTestResult result) {
     final List<RfwSourceMarker> markers = RfwSourceMarker.markersAt(
       root,
       result,
@@ -171,10 +218,62 @@ class _InspectLayerState extends State<InspectLayer> {
     return rect == null ? null : (marker, rect);
   }
 
+  /// The nearest marker at or above [context].
+  static RfwSourceMarker? _markerAbove(BuildContext context) {
+    if (context.widget is RfwSourceMarker) {
+      return context.widget as RfwSourceMarker;
+    }
+    RfwSourceMarker? found;
+    context.visitAncestorElements((Element element) {
+      final Widget widget = element.widget;
+      if (widget is RfwSourceMarker) {
+        found = widget;
+        return false;
+      }
+      return true;
+    });
+    return found;
+  }
+
+  /// The hit test of what is painted below the innermost thing in [path]
+  /// that has something below it: its earlier siblings, last painted first,
+  /// the first one [global] hits. Empty when nothing is.
+  ///
+  /// The search stops at the first sibling hit, markers or not, as a real hit
+  /// test would: a page covering the screen hides what is below it, such as
+  /// the routes an overlay keeps offstage.
+  static BoxHitTestResult _beneath(List<HitTestEntry> path, Offset global) {
+    for (final HitTestEntry entry in path) {
+      final HitTestTarget target = entry.target;
+      if (target is! RenderBox) {
+        continue;
+      }
+      RenderBox? sibling = _previous(target);
+      while (sibling != null) {
+        final BoxHitTestResult under = BoxHitTestResult();
+        if (sibling.hasSize &&
+            sibling.hitTest(under, position: sibling.globalToLocal(global))) {
+          return under;
+        }
+        sibling = _previous(sibling);
+      }
+    }
+    return BoxHitTestResult();
+  }
+
+  /// The child painted just before [child] by its parent, if the parent
+  /// keeps its children in a list.
+  static RenderBox? _previous(RenderBox child) {
+    final ParentData? data = child.parentData;
+    if (data is ContainerParentDataMixin<RenderBox>) {
+      return data.previousSibling;
+    }
+    return null;
+  }
+
   /// The bounds of the render object [marker]'s widget made: the marker has
   /// none of its own, so this is the nearest one below it -- the box the
-  /// widget lays out as. Its paint bounds, through every transform above it
-  /// (a rotated device, a scaled frame), as the rectangle around them.
+  /// widget lays out as.
   Rect? _outline(Element root, RfwSourceMarker marker) {
     Element? find(Element element) {
       if (identical(element.widget, marker)) {
@@ -186,8 +285,15 @@ class _InspectLayerState extends State<InspectLayer> {
     }
 
     final RenderObject? drawn = find(root)?.renderObject;
+    return drawn == null ? null : _rectOf(drawn);
+  }
+
+  /// [drawn]'s paint bounds, through every transform above it (a rotated
+  /// device, a scaled frame), as the rectangle around them in this layer's
+  /// coordinates.
+  Rect? _rectOf(RenderObject drawn) {
     final RenderObject? self = context.findRenderObject();
-    if (drawn == null || !drawn.attached || self is! RenderBox) {
+    if (!drawn.attached || self is! RenderBox) {
       return null;
     }
     final Rect global = MatrixUtils.transformRect(

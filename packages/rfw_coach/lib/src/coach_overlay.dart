@@ -180,9 +180,15 @@ class UiCoachLayer extends StatelessWidget {
             width: place.width,
             top: place.below ? place.edge : null,
             bottom: place.below ? null : place.edge,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: place.maxHeight),
-              child: UiCoachBubble(text: first.text, label: label, below: place.below, arrowLeft: place.arrowLeft, onSkip: onSkip),
+            // Names the spot the bubble belongs to: an inspector that finds
+            // the bubble under its pointer can show the `CoachTarget` that
+            // wrote it. It changes nothing else.
+            child: MetaData(
+              metaData: first.key,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: place.maxHeight),
+                child: UiCoachBubble(text: first.text, label: label, below: place.below, arrowLeft: place.arrowLeft, onSkip: onSkip),
+              ),
             ),
           ),
       ],
