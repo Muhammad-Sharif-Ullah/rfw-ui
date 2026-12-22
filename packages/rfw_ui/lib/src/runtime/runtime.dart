@@ -16,6 +16,15 @@ import 'screen.dart';
 class UiRuntime extends Runtime {
   UiRuntime();
 
+  /// Wraps every widget the kit builds from a local widget call, in every
+  /// [UiRuntime], or null (the default) for the widget as built.
+  ///
+  /// [call] is the call as parsed, so its `source` is where it is in its file
+  /// when the library was parsed with a `sourceIdentifier`. Set it once,
+  /// before the first build: a change does not rebuild what is on screen, and
+  /// a different wrapper later drops the state below every local widget.
+  static Widget Function(ConstructorCall call, Widget built)? decorateLocal;
+
   final Map<LibraryName, WidgetLibrary> _libraries = <LibraryName, WidgetLibrary>{};
   final Map<FullyQualifiedWidgetName, UiTarget?> _found = <FullyQualifiedWidgetName, UiTarget?>{};
   final Set<LibraryName> _checked = <LibraryName>{};

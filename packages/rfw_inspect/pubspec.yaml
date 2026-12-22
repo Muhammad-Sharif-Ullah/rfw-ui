@@ -1,0 +1,23 @@
+name: rfw_inspect
+description: "Inspect mode for rfw_ui screens: marks each widget with the call that built it, finds the call under a point, and an overlay that picks one with the pointer."
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  rfw:
+    path: ../rfw
+  rfw_ui:
+    path: ../rfw_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Every test fails if it leaves a controller, a focus node or any other
+  # disposable undisposed; see test/flutter_test_config.dart.
+  leak_tracker_flutter_testing: any
+  flutter_lints: ^6.0.0

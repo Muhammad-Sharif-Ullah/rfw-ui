@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Runtime
+- `UiRuntime.decorateLocal`: a hook, null by default, that wraps every widget
+  the kit builds from a local widget call, given the call (and so its
+  source). Null leaves the tree as it was.
+
 ### Add-ons
 - `UiAddon`: a package or an app plugs its own widgets and actions into the
   kit with `createUiWidgets(addons: [...])`. Each `UiRemoteWidget` opens one

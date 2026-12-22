@@ -207,10 +207,13 @@ class _Reader extends UiEvaluator {
   }
 
   Widget _local(ConstructorCall call, Env env, UiLocalTarget target) {
-    if (screen.isConstant(call, env.library ?? screen.library)) {
-      return screen.constants(trusted: trusted)[call] ??= _LocalWidget(call, env, target, screen, trusted: trusted);
-    }
-    return _LocalWidget(call, env, target, screen, trusted: trusted);
+    final Widget built = screen.isConstant(call, env.library ?? screen.library)
+        ? screen.constants(trusted: trusted)[call] ??= _LocalWidget(call, env, target, screen, trusted: trusted)
+        : _LocalWidget(call, env, target, screen, trusted: trusted);
+    // Around the cached widget, not cached with it, so the cache holds the
+    // same widget whatever the hook is.
+    final Widget Function(ConstructorCall, Widget)? decorate = UiRuntime.decorateLocal;
+    return decorate == null ? built : decorate(call, built);
   }
 
   /// A remote widget's body, with [arguments] written in [env].
